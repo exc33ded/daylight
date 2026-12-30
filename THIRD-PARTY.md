@@ -16,4 +16,4 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## Poly Haven (CC0)
 
-Ground, rock and bark textures in `public/tex` (red_laterite_soil_stones, dry_ground_01, rock_face_03, bark_brown_02, reduced to 512 px) and the sky light `sky.hdr` (kloofendal_48d_partly_cloudy_puresky), from https://polyhaven.com. The car and the human body are our own, built by `art/car.py` and `art/person.py`.
+Ground, rock and bark textures in `public/tex` (red_laterite_soil_stones, dry_ground_01, rock_face_03, bark_brown_02, reduced to 512 px) and the sky light `sky.hdr` (kloofendal_48d_partly_cloudy_puresky, reduced to 512 px), from https://polyhaven.com. The car and the human body are our own, built by `art/car.py` and `art/person.py`.

@@ -18,7 +18,7 @@ kbd { display: inline-block; min-width: 1.75em; padding: .1em .45em; margin-righ
 #title { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 18px; padding: clamp(24px, 6vw, 84px); color: #fff3df; background: linear-gradient(75deg, rgba(40, 20, 50, .82), rgba(40, 20, 50, .25) 48%, transparent 70%); transition: opacity .9s; }
 #title h1 { font: 400 clamp(84px, 15vw, 210px)/.8 'Caveat Brush', cursive; color: #ffd057; letter-spacing: -.02em; }
 #title p { font-size: clamp(20px, 2.1vw, 28px); line-height: 1.25; } #title #small { font-size: 16px; color: #f3d9c8; }
-#start { font-size: 24px; padding: .55em 1.5em; background: #ffd057; color: #3a2440; border-radius: 14px; } #start:hover:enabled { background: #fff3df; } #start:disabled { background: #7a5a78; color: #fff3df; cursor: progress; }
+#start { font-size: 24px; padding: .55em 1.5em; background: #ffd057; color: #3a2440; border-radius: 14px; } #start:hover:enabled { background: #fff3df; } #start:disabled { min-width: 9.5em; font-variant-numeric: tabular-nums; background: linear-gradient(90deg, #a8662f var(--p, 0%), #7a5a78 0); color: #fff3df; cursor: progress; }
 .keys { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 22px; }
 #title.gone { opacity: 0; pointer-events: none; visibility: hidden; transition: opacity .9s, visibility 0s .9s; }
 

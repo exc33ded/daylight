@@ -27,7 +27,7 @@ interface Car1 { k: VKind; loop: Loop; s: number; v: number; i: number; body: RA
 export interface Loop { track: Track; cars: Car1[]; speed: number; stops: { s: number; red: () => boolean }[]; yields: boolean; y?: number }
 
 let trucks: Promise<THREE.BufferGeometry[]> | null = null, truckMat: THREE.Material | null = null
-function loadTrucks() {
+export function loadTrucks() {
   const l = new GLTFLoader()
   return trucks ??= Promise.all(['green', 'purple', 'red', 'yellow'].map(async n => {
     const g = await l.loadAsync(`kenney/vehicle-truck-${n}.glb`), parts: THREE.BufferGeometry[] = []; g.scene.updateMatrixWorld(true)

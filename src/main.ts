@@ -19,6 +19,7 @@ import { Crowd } from './people.ts'
 import { Gates, GATE } from './gate.ts'
 import { wind } from './flora.ts'
 import { loadModels } from './real.ts'
+import { loadTrucks } from './traffic.ts'
 import { LOOP } from './islands/5-ai.ts'
 import { Track, lerp, clamp, smooth, angDiff } from './util.ts'
 
@@ -37,7 +38,8 @@ async function boot() {
   let renderer: THREE.WebGLRenderer
   try { renderer = new THREE.WebGLRenderer({ canvas, antialias: !save.opt.low, powerPreference: 'high-performance' }) }
   catch { btn.remove(); $('#small').className = 'err'; $('#small').textContent = 'Daylight needs WebGL, and this browser could not start it. Try a recent version of Chrome, Edge, Firefox or Safari, or turn on hardware acceleration.'; return }
-  const [models] = await Promise.all([loadModels(), RAPIER.init()])
+  loadTrucks().catch(() => {}) // a head start; Traffic waits for them, and copes if they fail
+  const models = await loadModels(p => { btn.textContent = p < .995 ? `Loading ${Math.floor(p * 100)}%` : 'Waking up…'; btn.style.setProperty('--p', p * 100 + '%') }); await RAPIER.init()
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .82
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(42, 1, .3, 2000), phys = new RAPIER.World({ x: 0, y: -13, z: 0 }), sky = new Sky(scene, save.opt.low), sound = new Sound(), car = new Car(RAPIER, phys, models.car)
@@ -111,7 +113,6 @@ async function boot() {
     if (mode !== 'title') return; sound.start(); $('#title').classList.add('gone'); document.body.classList.remove('titled'); $('#hud').hidden = false; canvas.focus?.(); btn.blur()
     hour = save.hour; if (save.pos) { safe.x = save.pos[0]; safe.z = save.pos[1]; safe.yaw = save.pos[2] } mode = 'drive'; setLevel(level); reset(); cam.position.copy(car.pos).add(new THREE.Vector3(-20, 16, 20)); if (level === 5) engage(); if (!found.size && !save.free) setTimeout(() => ui.toast('Drive towards the floating lights.'), 5200)
   }
-  btn.disabled = false; btn.textContent = save.free ? 'Drive free' : found.size ? 'Keep driving' : 'Start driving'; btn.onclick = begin; btn.focus({ focusVisible: false } as FocusOptions)
   addEventListener('beforeunload', persist); document.addEventListener('visibilitychange', () => { if (document.hidden) persist() })
 
   const target = new THREE.Vector3(), want = new THREE.Vector3(), look = new THREE.Vector3(), O = new THREE.Object3D(); let lift = 0, camYaw = 2.4, dist = 15, fps = 60, slow = 0
@@ -198,7 +199,11 @@ async function boot() {
     shake = Math.max(0, shake - dt); if (shake > 0) cam.position.add(new THREE.Vector3(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(shake * .7))
     look.copy(target).add(new THREE.Vector3(car.fwd.x * 2.4, 1.1, car.fwd.z * 2.4)); cam.lookAt(look)
   }
-  requestAnimationFrame(frame)
+  // The graphics card needs seconds to prepare every material. Done in the background, or the first frame freezes the page.
+  btn.textContent = 'Almost ready…'
+  await Promise.race([renderer.compileAsync(scene, cam), new Promise(r => setTimeout(r, 20000))])
+  requestAnimationFrame(frame); await new Promise(r => requestAnimationFrame(() => setTimeout(r)))
+  btn.disabled = false; btn.textContent = save.free ? 'Drive free' : found.size ? 'Keep driving' : 'Start driving'; btn.onclick = begin; btn.focus({ focusVisible: false } as FocusOptions)
   if (import.meta.env.DEV) Object.assign(window, { D: { car, save, world, phys, found, renderer, cam, sky, scene, ui, begin, discover, setLevel, engage, marks, get mode() { return mode }, get r() { return r }, set r(v: number) { r = v }, get hour() { return hour }, set hour(v: number) { hour = v }, get fps() { return fps }, get ratio() { return ratio }, get auto() { return auto }, orbit: (a: number, t = 0, z = 1) => { orbit = a; tilt = t; zoom = z; idle = -999 }, go: (x: number, z: number, y = 0) => { car.place(x, Math.max(ground(x, z), DECK) + 1.3, z, y); camYaw = y } } })
 }
 boot().catch(e => { console.error(e); const b = $<HTMLButtonElement>('#start'); b.textContent = 'Something went wrong. Reload'; b.disabled = false; b.onclick = () => location.reload() })
