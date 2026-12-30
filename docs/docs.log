@@ -1,0 +1,9 @@
+# docs.log: one entry per sync, newest at the bottom. The last "==" line is the sync point.
+
+== 2026-12-30 42b5a86  commits: first run
+created  architecture.md    first run
+created  non-technical/playing.md    first run
+created  technical/frontend/islands.md    first run
+created  technical/frontend/people.md    first run
+created  technical/frontend/driving-and-ending.md    first run
+created  technical/frontend/stories-and-progress.md    first run
