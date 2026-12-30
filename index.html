@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Daylight</title>
+  <meta name="description" content="Drive through human history, from the first hearth to the age of machines, and find out who owns your time." />
+  <meta name="theme-color" content="#3a2440" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='18' r='9' fill='%23ffc02e'/><path d='M2 24h28' stroke='%233a2440' stroke-width='4'/></svg>" />
+</head>
+<body data-era="0" class="titled">
+  <canvas id="view" aria-label="Game world"></canvas>
+  <canvas id="glass" aria-hidden="true"></canvas>
+  <div id="edge" aria-hidden="true"></div>
+
+  <main id="title">
+    <h1>Daylight</h1>
+    <p>Five islands. One small car.<br />About a million years.</p>
+    <button id="start" disabled>Waking up…</button>
+    <ul class="keys">
+      <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> drive</li><li><kbd>Shift</kbd> faster</li><li><kbd>Drag</kbd> look around</li><li><kbd>E</kbd> discover</li><li><kbd>J</kbd> journal</li>
+    </ul>
+    <p id="small">Best with a keyboard and sound on.</p>
+  </main>
+
+  <div id="hud" hidden>
+    <div id="place"><strong></strong><span></span></div>
+    <div id="clock" hidden></div>
+    <canvas id="gps" width="360" height="360" hidden aria-label="Navigation"></canvas>
+    <div id="fines" hidden></div>
+    <div id="hits" hidden><b></b><span></span></div>
+    <div id="prompt" hidden></div>
+  </div>
+  <div id="arrive" aria-live="polite"></div>
+  <aside id="card" hidden aria-live="polite"></aside>
+  <div id="toasts" role="status"></div>
+  <p id="voice" role="status"></p>
+
+  <dialog id="journal" aria-labelledby="jt">
+    <header><h2 id="jt">Journal</h2><nav id="tabs"></nav><button data-close aria-label="Close journal">Close</button></header>
+    <div id="jbody"></div>
+  </dialog>
+  <dialog id="pause" aria-labelledby="pt">
+    <h2 id="pt">Paused</h2>
+    <button data-close class="big">Keep driving</button>
+    <button id="toWorld" class="big" hidden>Return to the world</button>
+    <label>Sound <input id="vol" type="range" min="0" max="1" step="0.05" /></label>
+    <label><input id="calm" type="checkbox" /> Reduce motion and effects</label>
+    <label><input id="low" type="checkbox" /> Lighter graphics (reloads)</label>
+    <details><summary>Change keys</summary><div id="keys"></div></details>
+    <details><summary>Start over</summary><p>This erases your journal and progress.</p><button id="wipe">Erase and start over</button></details>
+    <details><summary>Credits</summary><p>Vehicle set-up adapted from <a href="https://github.com/brunosimon/folio-2025" target="_blank" rel="noopener">Bruno Simon's folio-2025</a> (MIT), whose site inspired this one. Trucks, small houses, engine, skid and bump sounds by <a href="https://kenney.nl" target="_blank" rel="noopener">Kenney</a> (CC0). Built with Three.js and Rapier. Sources for the history are listed in the journal.</p></details>
+  </dialog>
+  <noscript>Daylight needs JavaScript and WebGL.</noscript>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+# Daylight
+
+**Five islands. One small car. About a million years.**
+
+Daylight is a 3D driving game that runs in the browser. You drive across five connected islands, each one an age of human history, and find out how ordinary people spent their days: when they slept, how they worked, and who decided what time it was.
+
+[![Preview of the game: click for the full video](docs/media/preview.gif)](docs/media/daylight-demo.mp4)
+
+**[Watch the full demo video](docs/media/daylight-demo.mp4)** (46 seconds, no sound)
+
+## Play it
+
+You need [Node.js](https://nodejs.org) 22 or newer and a desktop browser with WebGL 2, such as Chrome, Edge or Firefox.
+
+```
+npm install
+npm run dev
+```
+
+Open the address it prints. It is best with a keyboard and sound on.
+
+| Key | What it does |
+|---|---|
+| WASD or arrows | Drive |
+| Shift | Go faster |
+| Space | Brake |
+| Mouse drag, wheel | Look around, zoom |
+| E | Discover a story |
+| J | Open the journal |
+| R | Put the car back on its wheels |
+| Esc | Pause, sound, change keys, reduce motion, lighter graphics |
+
+Progress is saved in your browser.
+
+## The islands
+
+| | |
+|---|---|
+| ![Stone & Fire](docs/media/camp.jpg) **Stone & Fire.** The sun sets the day. | ![Farms & Cities](docs/media/cities.jpg) **Farms & Cities.** Fields, walls and the first records. |
+| ![Coal](docs/media/coal.jpg) **Coal.** Mills, terraces and the factory bell. | ![Modern](docs/media/modern.jpg) **Modern.** Traffic, offices and screens. |
+| ![Tomorrow](docs/media/tomorrow.jpg) **Tomorrow.** Everything is arranged for you. | ![Night at the camp](docs/media/night.jpg) **Night falls** on every island in its own way. |
+
+## What is in it
+
+- **76 real stories**, each with its sources. Stop at a floating light and press E for a short version; the journal has the longer one with links.
+- **A car with weight.** Suspension, skids, jumps and collisions run on a real physics engine. The car gains something at every bridge.
+- **People who live there.** They work, talk, cook, play and sleep by the hour. Their feet are planted on the ground as they walk, and they run when they are frightened.
+- **Consequences.** Hit someone and the car jolts, they fall, and a counter keeps the number. Children always get out of the way.
+- **Bridges you can feel.** Find six stories and the next bridge opens. Something happens halfway across.
+- **An ending** worth reaching.
+
+| | |
+|---|---|
+| ![A discovery](docs/media/discover.jpg) A story by the fire | ![Someone walking home](docs/media/people.jpg) Someone carrying a basket |
+| ![A bridge](docs/media/bridge.jpg) Crossing into another age | ![The hit counter](docs/media/hit.jpg) The counter remembers |
+
+<details>
+<summary><b>Pictures of the ending (spoiler)</b></summary>
+
+| | |
+|---|---|
+| ![Breaking glass](docs/media/glass.jpg) | ![The blueprint world](docs/media/blueprint.jpg) |
+
+</details>
+
+## Where it stands
+
+The whole game can be played from start to finish. **Stone & Fire** has the finished, realistic look. The other four islands already share its car, people, trees, light and ground, but still have simple, blocky buildings that are due to be rebuilt in the same style. There are no touch controls yet.
+
+In testing it ran at 72 frames per second at 1920×1080 on all five islands, on one desktop computer. If yours struggles, turn on "Lighter graphics" in the pause menu.
+
+## For developers
+
+```
+npm test         # rules, content, saved progress and walking checks
+npm run build    # type-check, then build a static site into dist/
+npm run preview  # serve the finished build
+```
+
+Built with [three.js](https://threejs.org), [Rapier](https://rapier.rs) physics, TypeScript and Vite. There is no server: `dist/` is a plain static site that any static host can serve.
+
+| Folder | What is there |
+|---|---|
+| `src/islands` | One file per island |
+| `src/content` | The stories and their sources |
+| `src/gait.ts` | How people walk and run: the foot is placed first, then the knee and hip are solved from it |
+| `src/car.ts`, `src/people.ts`, `src/traffic.ts` | The car, the crowds, the traffic |
+| `src/ending.ts` | The ending |
+| `art` | Blender scripts that build the car and the human body, and early look tests in `art/direction` |
+| `docs/superpowers/specs` | The original design document |
+
+`node scripts/check-sources.mjs` checks numbers in the stories against the pages they cite.
+
+## Credits
+
+Inspired by [Bruno Simon's portfolio](https://bruno-simon.com). The car's physics set-up is adapted from his open-source code (MIT). Truck and building models and sounds are by Kenney (CC0), and textures and sky are from Poly Haven (CC0). Full details are in [THIRD-PARTY.md](THIRD-PARTY.md).
