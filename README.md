@@ -66,7 +66,7 @@ Progress is saved in your browser.
 
 ## Where it stands
 
-The whole game can be played from start to finish. **Stone & Fire** has the finished, realistic look. The other four islands already share its car, people, trees, light and ground, but still have simple, blocky buildings that are due to be rebuilt in the same style. There are no touch controls yet.
+The whole game can be played from start to finish. All five islands have detailed buildings with rooms behind the windows, modelled on [real places](docs/references.md). There are no touch controls yet.
 
 In testing it ran at 72 frames per second at 1920×1080 on all five islands, on one desktop computer. If yours struggles, turn on "Lighter graphics" in the pause menu.
 
@@ -86,7 +86,8 @@ Built with [three.js](https://threejs.org), [Rapier](https://rapier.rs) physics,
 | `src/content` | The stories and their sources |
 | `src/gait.ts` | How people walk and run: the foot is placed first, then the knee and hip are solved from it |
 | `src/car.ts`, `src/people.ts`, `src/traffic.ts` | The car, the crowds, the traffic |
-| `src/ending.ts` | The ending |
+| `src/buildings.ts`, `src/facade.ts` | The buildings of each age; brick, stone and the rooms behind windows |
+| `src/ending.ts`, `src/build.ts`, `src/shapes.ts` | The ending, and the drawing tools after it |
 | `art` | Blender scripts that build the car and the human body, and early look tests in `art/direction` |
 | `docs/superpowers/specs` | The original design document |
 
@@ -94,4 +95,4 @@ Built with [three.js](https://threejs.org), [Rapier](https://rapier.rs) physics,
 
 ## Credits
 
-Inspired by [Bruno Simon's portfolio](https://bruno-simon.com). The car's physics set-up is adapted from his open-source code (MIT). Truck and building models and sounds are by Kenney (CC0), and textures and sky are from Poly Haven (CC0). Full details are in [THIRD-PARTY.md](THIRD-PARTY.md).
+Inspired by [Bruno Simon's portfolio](https://bruno-simon.com). The car's physics set-up is adapted from his open-source code (MIT). Engine, skid and bump sounds are by Kenney (CC0), and textures and sky are from Poly Haven (CC0). Full details are in [THIRD-PARTY.md](THIRD-PARTY.md).

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { parseSave, fresh, bridgeOpen, tick, within, resist, RESIST_TIME, KEYS, NEED } from '../src/logic.ts'
+import { parseSave, fresh, bridgeOpen, tick, within, resist, RESIST_TIME, cracksAt, tug, TUG, parseBuild, cutPart, joins, extend, type Part, KEYS, NEED } from '../src/logic.ts'
 
 test('save survives a round trip and rejects junk', () => {
   const s = { ...fresh(), found: ['a', 'b'], level: 3, hits: 7, pos: [1, 2, 3] as [number, number, number] }
@@ -43,4 +43,28 @@ test('every discovery is complete, sourced and in reach', () => {
     }
   }
   assert.ok(n >= 75)
+})
+
+test('autopilot: a held key moves the car, then the track takes it back', () => {
+  assert.equal(tug(0), 0); assert.ok(tug(.7) > .95); assert.ok(tug(1.8) < .01); assert.ok(tug(TUG + .7) > .95)
+  assert.equal(cracksAt(.4), 0); assert.equal(cracksAt(.43), 1); assert.ok(cracksAt(.999) <= 6)
+})
+
+test('a saved drawing loads, and nonsense in it is left out', () => {
+  const good = [['road', [0, 0, 2, 2]], ['house', [1, 2, .5]], ['deck', [1, 2, .5, 2.8]], ['road', [0, 0, 2, 2], [0, 1]]]
+  assert.deepEqual(parseBuild(JSON.stringify([...good, ['road', [1, 2, 3]], ['house', [1]], ['nonsense', [1, 2, 3]], ['road', [0, 0, 2, 2], [1]], ['tree', [1, 'x', 3]], ['tree', [1, 9e9, 3]], 5, null])), good)
+  for (const bad of [null, '', '{', '{}', '5', 'null']) assert.deepEqual(parseBuild(bad), [])
+})
+
+test('erasing takes a little at a time, and bringing back restores it exactly', () => {
+  const road: Part = ['road', Array.from({ length: 80 }, (_, i) => i)], bin: Part[] = []; let left: Part | null = road
+  while (left) { const c: ReturnType<typeof cutPart> = cutPart(left); bin.push(c.off); left = c.rest }
+  assert.ok(bin.length >= 4); let back = bin.pop()!
+  while (bin.length) { const p = bin.pop()!; assert.ok(joins(back, p)); back = ['road', [...back[1], ...p[1].slice(2)]] }
+  assert.deepEqual(back, road); assert.equal(cutPart(['house', [1, 2, 3]]).rest, null)
+})
+
+test('a raised line keeps its heights when erased and brought back', () => {
+  const n = Array.from({ length: 80 }, (_, i) => i), road: Part = ['road', n, n.slice(0, 40)], { rest, off } = cutPart(road)
+  assert.ok(rest && joins(rest, off)); extend(rest, off); assert.deepEqual(rest, road)
 })

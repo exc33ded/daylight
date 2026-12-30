@@ -1,7 +1,7 @@
 # Third-party material
 
 - **Bruno Simon, folio-2025** (MIT, https://github.com/brunosimon/folio-2025). The ray-cast vehicle set-up in `src/car.ts` is adapted from `PhysicsVehicle.js`. No models, music, textures or branding were used.
-- **Kenney** (assets CC0, https://github.com/KenneyNL/Starter-Kit-Racing and https://github.com/KenneyNL/Starter-Kit-City-Builder). Truck and small building models, engine, impact and skid sounds in `public/kenney`. The skid sound is by Landeplage, also CC0.
+- **Kenney** (assets CC0, https://github.com/KenneyNL/Starter-Kit-Racing). Engine, impact and skid sounds in `public/kenney`. The skid sound is by Landeplage, also CC0.
 - **three.js** (MIT), **Rapier** (Apache-2.0), **Alegreya**, **Alegreya Sans**, **Caveat Brush** and **IBM Plex Mono** (SIL OFL 1.1, via Fontsource).
 
 ## Notice for the code adapted from folio-2025

@@ -1,40 +1,38 @@
 import * as THREE from 'three'
 import type RAPIER from '@dimforge/rapier3d-compat'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Geo, lambert } from './geo.ts'
 import { Track, rng, clamp } from './util.ts'
 import type { Terrain } from './terrain.ts'
 
-export type VKind = 'cart' | 'loco' | 'wagon' | 'hatch' | 'van' | 'pod' | 'truck0' | 'truck1' | 'truck2' | 'truck3'
-const SPEC: Record<string, { len: number; wid: number; h: number }> = { cart: { len: 4.6, wid: 1.7, h: 2 }, loco: { len: 6, wid: 2.2, h: 3 }, wagon: { len: 5, wid: 2.2, h: 2.2 }, hatch: { len: 3.4, wid: 1.6, h: 1.4 }, van: { len: 4.4, wid: 1.8, h: 2.3 }, pod: { len: 3, wid: 1.6, h: 1.6 }, truck: { len: 3.2, wid: 1.9, h: 1.8 } }
+export type VKind = 'cart' | 'loco' | 'wagon' | 'hatch' | 'van' | 'pod'
+const SPEC: Record<VKind, { len: number; wid: number; h: number }> = { cart: { len: 4.6, wid: 1.7, h: 2 }, loco: { len: 6, wid: 2.2, h: 3 }, wagon: { len: 5, wid: 2.2, h: 2.2 }, hatch: { len: 3.8, wid: 1.66, h: 1.45 }, van: { len: 4.6, wid: 1.8, h: 2.3 }, pod: { len: 3, wid: 1.6, h: 1.6 } }
 const wheels = (g: Geo, xs: number[], z: number, r: number, c = '#2d2434') => { for (const x of xs) for (const s of [1, -1]) g.cyl(r, .22, x, r, s * z - .11 * 0, c, { rx: Math.PI / 2, seg: 12 }) }
 function model(k: VKind) {
-  const g = new Geo(), w = '#ffffff'
+  const g = new Geo(), w = '#ffffff'; g.fine = true
   if (k === 'cart') { // horse in front
     g.box(2, .5, 1.3, -1.1, .75, 0, '#8a5a3c').box(1.8, .5, 1.1, -1.1, 1.2, 0, '#4a3f48'); wheels(g, [-1.7, -.5], .75, .5, '#5a3626')
-    g.box(1.3, .55, .5, 1.4, .8, 0, '#7a4a34').box(.35, .7, .3, 2.05, 1.15, 0, '#7a4a34', { rz: -.5 }).box(.5, .26, .24, 2.5, 1.62, 0, '#7a4a34'); for (const x of [.95, 1.85]) for (const s of [.16, -.16]) g.box(.14, .85, .14, x, 0, s, '#5a3626')
+    const H = '#6b4430', M = '#2a1c16'; g.ball(.72, 1.42, 1.18, 0, H, { sy: .5, sz: .42 }).ball(.4, .98, 1.24, 0, H, { sz: .78 }).ball(.38, 1.9, 1.2, 0, H, { sz: .74 }).beam([1.95, 1.3, 0], [2.42, 1.92, 0], .22, H, .62).ball(.27, 2.6, 1.9, 0, H, { sy: .56, sz: .5, rz: -.75 }).ball(.13, 2.76, 1.72, 0, '#4a2f24', { sz: .8 })
+    for (const s of [1, -1]) { g.beam([2.42, 2, s * .07], [2.44, 2.2, s * .09], .05, H, .2); for (const [x, f] of [[1.9, .1], [.92, -.12]]) g.beam([x, 1.12, s * .2], [x + f, .58, s * .19], .13, H, .6).beam([x + f, .58, s * .19], [x + f * .4, .1, s * .19], .07, H, .8).cyl(.09, .11, x + f * .4, 0, s * .19, M, { rt: .8, seg: 8 }) }
+    for (let i = 0; i < 6; i++) g.ball(.11, 1.98 + i * .085, 1.52 + i * .115, 0, M, { sz: .45 }); g.beam([.62, 1.4, 0], [.42, .6, 0], .1, M, .3).cyl(.36, .12, 1.98, 1.3, -.06, M, { rx: Math.PI / 2, seg: 14 })
     g.box(1.8, .07, .07, .5, .95, .4, '#5a3626').box(1.8, .07, .07, .5, .95, -.4, '#5a3626')
   } else if (k === 'loco') {
     g.box(5.4, .3, 1.9, 0, .7, 0, '#2d2434').cyl(.75, 3.4, 2.4, 1.75, 0, '#3d6b52', { rz: Math.PI / 2, seg: 12 }).box(1.7, 2, 1.9, -1.8, 1, 0, '#3d6b52').box(2, .16, 2.1, -1.8, 3, 0, '#2d2434').cyl(.22, 1, 2, 2.4, 0, '#2d2434', { rt: 1.4 }).ball(.32, .6, 2.55, 0, '#d9a441').box(.25, .5, 1.9, 2.7, .5, 0, '#b8452f'); wheels(g, [-1.8, -.6, .6, 1.8], .95, .55, '#b8452f')
   } else if (k === 'wagon') { g.box(4.4, 1.2, 1.9, 0, .8, 0, '#6b4a44').box(4.1, .5, 1.6, 0, 1.75, 0, '#2d2434'); wheels(g, [-1.4, 1.4], .95, .42) }
-  else if (k === 'hatch') { g.box(3.3, .6, 1.55, 0, .32, 0, w).box(1.8, .55, 1.35, -.25, .92, 0, '#39435c').box(1.6, .1, 1.3, -.25, 1.45, 0, w).box(.06, .16, 1.2, 1.66, .55, 0, '#fff2c2').box(.06, .14, 1.2, -1.66, .6, 0, '#e8432f'); wheels(g, [1, -1], .68, .34) }
-  else if (k === 'van') { g.box(3, 1.7, 1.75, -.6, .4, 0, w).box(1.2, 1, 1.7, 1.45, .4, 0, w).box(.6, .55, 1.6, 1.3, 1.25, 0, '#39435c').box(.06, .16, 1.3, 2.06, .55, 0, '#fff2c2').box(.06, .14, 1.3, -2.11, .6, 0, '#e8432f'); wheels(g, [1.2, -1.3], .8, .38) }
+  else if (k === 'hatch') {
+    // lower body, then cabin glass, then roof and pillars; wheels sit in dark arches
+    g.box(3.7, .42, 1.62, 0, .34, 0, w).box(3.5, .2, 1.56, 0, .72, 0, w).box(1.15, .1, 1.5, 1.2, .86, 0, w, { rz: -.05 }).box(.5, .12, 1.5, -1.58, .86, 0, w).box(1.95, .5, 1.36, -.32, .88, 0, '#161b22').box(.75, .06, 1.34, .82, 1.08, 0, '#161b22', { rz: -.75 }).box(.6, .06, 1.34, -1.42, 1.08, 0, '#161b22', { rz: .95 }).box(1.5, .1, 1.34, -.3, 1.36, 0, w)
+    for (const q of [1, -1]) { g.box(.08, .56, .06, -.35, .86, q * .69, w).box(.09, .6, .06, .62, .84, q * .68, w, { rz: .7 }).box(.09, .56, .06, -1.24, .84, q * .68, w, { rz: -.6 }).box(.16, .12, .2, .62, .95, q * .86, w).box(.3, .13, .34, 1.72, .62, q * .56, '#f4f1e2').box(.1, .16, .32, -1.82, .68, q * .58, '#b3241c').box(3.4, .05, .03, 0, .62, q * .815, '#2a2d31').box(.16, .04, .03, -.1, .82, q * .815, '#2a2d31'); for (const x of [1.12, -1.12]) g.cyl(.39, .05, x, .36, q * .79 - .025, '#0f1012', { rx: Math.PI / 2, seg: 14 }) }
+    g.box(.08, .16, .9, 1.84, .44, 0, '#17191c').box(.05, .13, .5, -1.86, .46, 0, '#e8e4d8'); wheels(g, [1.12, -1.12], .72, .33, '#1b1c1f'); for (const x of [1.12, -1.12]) for (const q of [1, -1]) g.cyl(.19, .04, x, .33, q * .84 - .02, '#b9bdc2', { rx: Math.PI / 2, seg: 10 })
+  } else if (k === 'van') {
+    g.box(4.5, .5, 1.8, 0, .36, 0, w).box(3.1, 1.35, 1.78, -.68, .8, 0, w).box(1, .55, 1.72, 1.6, .7, 0, w, { rz: -.12 }).box(.95, .06, 1.6, 1.32, 1.6, 0, '#161b22', { rz: -.95 }).box(.9, .5, 1.74, .9, 1.35, 0, '#161b22').box(1, .12, 1.7, .72, 2.04, 0, w); for (const q of [1, -1]) { g.box(.16, .16, .36, 2.18, .68, q * .62, '#f4f1e2').box(.06, .34, .14, -2.26, .8, q * .78, '#b3241c').box(.18, .26, .2, 1.25, 1.35, q * .98, '#1b1c1f').box(.03, 1.1, .03, -.1, .85, q * .9, '#3a3d42').box(4.3, .14, .04, 0, .44, q * .9, '#2a2d31'); for (const x of [1.4, -1.4]) { g.cyl(.43, .05, x, .39, q * .89 - .025, '#0f1012', { rx: Math.PI / 2, seg: 14 }); g.cyl(.2, .04, x, .37, q * .95 - .02, '#b9bdc2', { rx: Math.PI / 2, seg: 10 }) } }
+    g.box(.03, 1.2, .03, -2.25, .8, 0, '#3a3d42').box(.08, .2, 1.1, 2.24, .44, 0, '#17191c'); wheels(g, [1.4, -1.4], .82, .37, '#1b1c1f')
+  }
   else { g.box(2.8, .5, 1.5, 0, .2, 0, '#f6fbfd').ball(1.45, 0, .75, 0, '#bfe6ee', { sy: .52, sz: .56 }).box(2.84, .07, 1.54, 0, .5, 0, '#6fe8d0', { flat: true }) }
   return g.geometry()
 }
 interface Car1 { k: VKind; loop: Loop; s: number; v: number; i: number; body: RAPIER.RigidBody; gap: number }
 export interface Loop { track: Track; cars: Car1[]; speed: number; stops: { s: number; red: () => boolean }[]; yields: boolean; y?: number }
 
-let trucks: Promise<THREE.BufferGeometry[]> | null = null, truckMat: THREE.Material | null = null
-export function loadTrucks() {
-  const l = new GLTFLoader()
-  return trucks ??= Promise.all(['green', 'purple', 'red', 'yellow'].map(async n => {
-    const g = await l.loadAsync(`kenney/vehicle-truck-${n}.glb`), parts: THREE.BufferGeometry[] = []; g.scene.updateMatrixWorld(true)
-    g.scene.traverse(o => { if (o instanceof THREE.Mesh) { const b = (o.geometry as THREE.BufferGeometry).clone().applyMatrix4(o.matrixWorld); for (const k of Object.keys(b.attributes)) if (!['position', 'normal', 'uv'].includes(k)) b.deleteAttribute(k); parts.push(b); truckMat ??= new THREE.MeshLambertMaterial({ map: (o.material as THREE.MeshStandardMaterial).map }) } })
-    return mergeGeometries(parts).rotateY(Math.PI / 2).scale(1.3, 1.3, 1.3)
-  }))
-}
 export class Traffic {
   loops: Loop[] = []; meshes = new Map<VKind, THREE.InstancedMesh>(); counts = new Map<VKind, number>(); R = rng(5); pending: { k: VKind; loop: Loop; s: number; gap: number }[] = []
   constructor(public t: Terrain) {}
@@ -44,16 +42,16 @@ export class Traffic {
   }
   /** A train: the wagons keep a fixed distance behind the engine. */
   train(track: Track, wagons: number, speed: number) { const L: Loop = { track, cars: [], speed, stops: [], yields: false }; this.loops.push(L); for (let i = 0; i <= wagons; i++) this.pending.push({ k: i ? 'wagon' : 'loco', loop: L, s: track.len - i * 5.7, gap: 0 }); return L }
-  async build(group: THREE.Group, R: typeof RAPIER, world: RAPIER.World) {
-    if (this.pending.some(p => p.k.startsWith('truck'))) { try { await loadTrucks() } catch { this.pending.forEach(p => { if (p.k.startsWith('truck')) p.k = 'hatch' }) } }
+  build(group: THREE.Group, R: typeof RAPIER, world: RAPIER.World, parked: { x: number; y: number; z: number; r: number }[]) {
     for (const p of this.pending) {
-      const i = this.counts.get(p.k) ?? 0; this.counts.set(p.k, i + 1); const d = SPEC[p.k.replace(/\d/, '')]
+      const i = this.counts.get(p.k) ?? 0; this.counts.set(p.k, i + 1); const d = SPEC[p.k]
       const body = world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(0, -50, 0)); world.createCollider(R.ColliderDesc.cuboid(d.len / 2, d.h / 2, d.wid / 2).setTranslation(0, d.h / 2 + .15, 0).setFriction(.2), body)
       p.loop.cars.push({ k: p.k, loop: p.loop, s: p.s, v: p.loop.speed, i, body, gap: p.gap })
     }
-    const paint = ['#e8e4e0', '#4f7fb8', '#d95f4a', '#5aa88a', '#e8b84a', '#6a6a80', '#f4f0ea'], c = new THREE.Color()
+    const paint = ['#d8d9d8', '#33506f', '#8f2a24', '#4a5a50', '#1f2225', '#7d8388', '#eceae4', '#a08a5c'], c = new THREE.Color(), gloss = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .34, metalness: .15 })
+    if (parked.length) { const m = new THREE.InstancedMesh(model('hatch'), gloss, parked.length); parked.forEach((p, i) => { m.setMatrixAt(i, this.m.compose(this.v.set(p.x, p.y, p.z), this.q.setFromAxisAngle(this.up, p.r), this.one)); m.setColorAt(i, c.set(paint[this.R() * paint.length | 0])) }); m.castShadow = m.receiveShadow = true; m.computeBoundingSphere(); group.add(m) }
     for (const [k, n] of this.counts) {
-      const tr = k.startsWith('truck'), m = new THREE.InstancedMesh(tr ? (await trucks!)[+k[5]] : model(k), tr ? truckMat! : lambert(), n)
+      const m = new THREE.InstancedMesh(model(k), k === 'hatch' || k === 'van' ? gloss : lambert(), n)
       if (k === 'hatch' || k === 'van') for (let i = 0; i < n; i++) m.setColorAt(i, c.set(paint[this.R() * paint.length | 0]))
       m.castShadow = m.receiveShadow = true; m.frustumCulled = false; group.add(m); this.meshes.set(k, m)
     }
@@ -65,11 +63,11 @@ export class Traffic {
     for (const L of this.loops) {
       const len = L.track.len; let lead: Car1 | null = null
       for (const c of L.cars) {
-        const d = SPEC[c.k.replace(/\d/, '')], a = L.track.at(c.s); let want = L.speed * (1 - freeze)
+        const d = SPEC[c.k], a = L.track.at(c.s); let want = L.speed * (1 - freeze)
         if (!L.yields) { if (!lead) { c.v = want; c.s = (c.s + c.v * dt) % len; lead = c } else { c.v = lead.v; c.s = lead.s - 5.7 * L.cars.indexOf(c) } }
         else {
           let gap = 1e9
-          for (const o of L.cars) if (o !== c) { const g = ((o.s - c.s) % len + len) % len - (d.len + SPEC[o.k.replace(/\d/, '')].len) / 2; if (g > -d.len && g < gap) gap = g }
+          for (const o of L.cars) if (o !== c) { const g = ((o.s - c.s) % len + len) % len - (d.len + SPEC[o.k].len) / 2; if (g > -d.len && g < gap) gap = g }
           for (const s of L.stops) { const g = ((s.s - c.s) % len + len) % len - d.len / 2; if (g < 24 && g > 0 && s.red()) gap = Math.min(gap, g) }
           const dx = car.x - a[0], dz = car.z - a[1], f = dx * Math.cos(a[2]) - dz * Math.sin(a[2]), sd = Math.abs(dx * Math.sin(a[2]) + dz * Math.cos(a[2]))
           if (f > 0 && f < 13 && sd < 1.9) { gap = Math.min(gap, f - d.len / 2 - 1.8); if (gap < 2.4 && c.v < 1) honk = true }

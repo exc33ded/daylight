@@ -37,7 +37,9 @@ body[data-era='4'] #card h2 { font-size: 24px; } body[data-era='4'] #card p { fo
 .debate { display: inline-block; margin-top: 10px; padding: .1em .6em; font-size: 15px; font-weight: 700; background: var(--edge); border-radius: 6px; }
 @keyframes up { from { transform: translateY(26px); opacity: 0; } }
 #toasts { position: fixed; right: 24px; top: 70px; display: flex; flex-direction: column; gap: 8px; width: min(310px, 80vw); } #toasts div { padding: .6em .9em; background: var(--paper); border-radius: var(--r); box-shadow: 0 6px 22px rgba(40, 20, 50, .25); font-size: 16px; animation: up .3s; } #toasts .fine { background: #c8321f; color: #fff; } #toasts .count { background: #245f8a; color: #fff; }
-#voice { position: fixed; left: 0; right: 0; bottom: 8%; text-align: center; font: 500 22px 'IBM Plex Mono', monospace; color: #1d3038; opacity: 0; transition: opacity .4s; } #voice.on { opacity: 1; } #voice span { background: #fbfefe; padding: .45em .9em; }
+#voice { position: fixed; left: 0; right: 0; bottom: 8%; text-align: center; font: 500 22px 'IBM Plex Mono', monospace; color: #1d3038; opacity: 0; transition: opacity .4s; } #voice.on { opacity: 1; }
+#say { position: fixed; left: 0; right: 0; top: 22%; margin: 0; padding: 0 6vw; text-align: center; font: 400 clamp(38px, 6vw, 84px)/1.1 'Caveat Brush', cursive; color: #fff; opacity: 0; transition: opacity .8s; pointer-events: none; } #say.on { opacity: 1; }
+ #voice span { background: #fbfefe; padding: .45em .9em; }
 
 dialog { margin: auto; border: 0; color: var(--ink); background: var(--paper); border-radius: var(--r); padding: 0; } dialog::backdrop { background: rgba(40, 20, 50, .55); }
 #journal { width: min(1080px, 94vw); height: min(760px, 90vh); } #journal[open] { display: flex; flex-direction: column; }
@@ -49,3 +51,10 @@ body.void #hud, body.void #card, body.void #toasts, body.void #arrive, body.void
 #title .err { max-width: 34ch; }
 @media (max-width: 760px) { #jbody { grid-template-columns: 1fr; grid-template-rows: 38% 1fr; } #jbody ol { border-right: 0; border-bottom: 2px solid var(--edge); } #jbody article { padding: 18px 22px; } #jbody article h3 { font-size: 32px; } #journal header { flex-wrap: wrap; } }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; } }
+#jump { position: fixed; right: 16px; top: 50%; transform: translateY(-50%); display: none; flex-direction: column; gap: 6px; } body:not(.titled) #jump { display: flex; } body.void #jump { display: none; } #jump button { padding: .4em .8em; font-size: 15px; }
+#build { position: fixed; left: 0; right: 0; bottom: 22px; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0 16px; color: #fff; font-family: 'Alegreya Sans', sans-serif; pointer-events: none; animation: up .6s; } #build p { font-size: 19px; padding: .1em .7em; background: rgba(8, 36, 96, .8); }
+#build div { display: flex; flex-wrap: wrap; justify-content: center; border: 1.5px solid #cfe6ff; background: #0b2f78; pointer-events: auto; }
+#build button { position: relative; width: 76px; padding: 9px 4px 7px; display: grid; justify-items: center; gap: 3px; font: 500 16px/1.1 'Alegreya Sans', sans-serif; color: #fff; background: none; border-radius: 0; border-right: 1px solid rgba(207, 230, 255, .35); } #build button:last-child { border-right: 0; } #build .gap { border-left: 1.5px solid #cfe6ff; }
+#build button:hover { background: #1b4da6; } #build button[aria-pressed='true'] { background: #fff; color: #0b2f78; } #build :focus-visible { outline-color: #ffd057; outline-offset: -3px; }
+#build img { width: 48px; height: 36px; margin: -4px 0; } #build .tabs { margin-bottom: -11.5px; } #build .tabs button { width: auto; padding: 6px 15px 7px; font-size: 17px; }
+#build svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; } #build kbd { position: absolute; top: 4px; right: 5px; min-width: 0; margin: 0; padding: 0; font: 500 13px/1 'Alegreya Sans', sans-serif; color: inherit; background: none; box-shadow: none; }

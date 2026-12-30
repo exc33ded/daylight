@@ -40,7 +40,40 @@ export const bridgeOpen = (i: number, foundPerIsland: number[], free: boolean) =
 export const tick = (hour: number, dt: number) => (hour + dt * (hour > 21 || hour < 5 ? 0.09 : 0.045)) % 24
 export const within = (h: number, a: number, b: number) => a <= b ? h >= a && h < b : h >= a || h < b
 
-/** Resistance, 0 to 1. Holding a key counts the same as tapping it. About 38 s of steady effort breaks the glass. */
-export const RESIST_TIME = 38
+/** Resistance, 0 to 1. Holding a key counts the same as tapping it. About 16 s of steady effort breaks the glass. */
+export const RESIST_TIME = 16
 export const resist = (r: number, pushing: boolean, dt: number) =>
   Math.max(0, Math.min(1, r + (pushing ? dt / RESIST_TIME : -dt / (RESIST_TIME * 1.6))))
+/** The first crack comes only after the car has asked you not to resist; then a few more, evenly, until the glass goes. */
+export const cracksAt = (r: number) => r < .42 ? 0 : 1 + Math.floor((r - .42) / .12)
+/** How far a held key moves the car, 0 to 1: it answers, then the track takes it back, though the key is still down. */
+export const TUG = 3
+export const tug = (t: number) => { const u = t % TUG, s = (x: number) => { const c = Math.max(0, Math.min(1, x)); return c * c * (3 - 2 * c) }; return s(u / .5) * (1 - s((u - .85) / .8)) }
+
+/** One thing the player drew. A line holds x, z, x, z…; anything placed holds x, z, which way it faces and how high it stands. A line that leaves the ground also lists its height at each point. */
+export type Part = [kind: string, n: number[], h?: number[]]
+export const GROUPS: [string, string[]][] = [
+  ['Lines', ['road', 'path', 'river', 'rail', 'fence', 'wall', 'avenue', 'lights']],
+  ['Floors', ['floor', 'deck', 'room', 'roof', 'ramp', 'echo', 'bridge', 'hill']],
+  ['Buildings', ['house', 'shop', 'tower', 'school', 'barn', 'windmill', 'castle', 'lighthouse', 'arch', 'lamp']],
+  ['Nature', ['tree', 'oak', 'flowers', 'rock', 'pond', 'dog', 'sheep', 'horse']],
+  ['People', ['person', 'bench', 'table', 'fire', 'tent', 'swing', 'kite', 'balloon', 'whistle']],
+  ['Play', ['ball', 'blocks', 'skittles', 'wheel', 'slide', 'flag']],
+]
+export const LINE_KINDS = GROUPS[0][1], STAMP_KINDS = GROUPS.slice(1).flatMap(g => g[1]), MAX_PARTS = 600
+/** Never throws: parts that make no sense are left out. */
+export function parseBuild(raw: string | null): Part[] {
+  try {
+    const a: unknown = JSON.parse(raw ?? '[]'), nums = (n: unknown): n is number[] => Array.isArray(n) && n.every(v => typeof v === 'number' && Math.abs(v) < 5000)
+    return (Array.isArray(a) ? a : []).filter((p): p is Part => Array.isArray(p) && nums(p[1]) && (STAMP_KINDS.includes(p[0]) ? p[1].length === 3 || p[1].length === 4 : LINE_KINDS.includes(p[0]) && p[1].length >= 4 && p[1].length % 2 === 0 && (p[2] === undefined || nums(p[2]) && p[2].length === p[1].length / 2))).slice(0, MAX_PARTS)
+  } catch { return [] }
+}
+/** Splits off what one press of Erase removes: a placed thing whole, a line about 12 m at a time. Both pieces of a line keep the point where they meet. */
+export function cutPart(p: Part): { rest: Part | null; off: Part } {
+  const [k, n, h] = p; if (!LINE_KINDS.includes(k) || n.length <= 20) return { rest: null, off: p }
+  return h ? { rest: [k, n.slice(0, -16), h.slice(0, -8)], off: [k, n.slice(-18), h.slice(-9)] } : { rest: [k, n.slice(0, -16)], off: [k, n.slice(-18)] }
+}
+/** True if an erased piece of line carries on from the end of this one. */
+export const joins = ([k, n, h]: Part, [pk, p, ph]: Part) => k === pk && LINE_KINDS.includes(k) && Math.hypot(n[n.length - 2] - p[0], n[n.length - 1] - p[1], (h?.at(-1) ?? 0) - (ph?.[0] ?? 0)) < .02
+/** Adds a piece to the end of the line it joins. */
+export function extend(a: Part, b: Part) { if (a[2] || b[2]) a[2] = [...(a[2] ?? Array(a[1].length / 2).fill(0)), ...(b[2] ?? Array(b[1].length / 2).fill(0)).slice(1)]; a[1].push(...b[1].slice(2)) }

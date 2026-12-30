@@ -30,7 +30,7 @@ function boulder(i: number) {
 export class Geo {
   /** Rounded corners and smooth curves instead of flat facets. */
   fine = false
-  p: number[] = []; n: number[] = []; c: number[] = []
+  p: number[] = []; n: number[] = []; c: number[] = []; r: number[] = []; s: number[] = []
   base = new THREE.Matrix4()
   put(t: Tpl, x: number, y: number, z: number, sx: number, sy: number, sz: number, color: string, o: Opt = {}) {
     M.compose(P.set(x, y, z), Q.setFromEuler(E.set(o.rx ?? 0, o.ry ?? 0, o.rz ?? 0, 'YXZ')), S.set(sx, sy, sz)).premultiply(this.base)
@@ -57,7 +57,13 @@ export class Geo {
   ball(r: number, x: number, y: number, z: number, c: string, o: Opt = {}) { if (this.fine) return this.put(tpl('sball', () => new THREE.SphereGeometry(1, 18, 12), true), x, y, z, r, r * (o.sy ?? 1), r * (o.sz ?? 1), c, o); return this.put(tpl('ball', () => new THREE.IcosahedronGeometry(1, 1)), x, y, z, r, r * (o.sy ?? 1), r * (o.sz ?? 1), c, o) }
   rock(r: number, x: number, y: number, z: number, c: string, o: Opt = {}) { const i = Math.random() * 5 | 0; return this.put(tpl('rock' + i, () => boulder(i), true), x, y, z, r * 1.12, r * 1.12 * (o.sy ?? 1), r * 1.12 * (o.sz ?? 1), c, o) }
   /** Something thrown on a wheel or woven round: [radius, height] from the bottom up. */
-  lathe(prof: [number, number][], x: number, y: number, z: number, c: string, o?: Opt) { return this.put(tpl('l' + prof, () => new THREE.LatheGeometry(prof.map(p => new THREE.Vector2(...p)), 24), true), x, y, z, 1, 1, 1, c, o) }
+  lathe(prof: [number, number][], x: number, y: number, z: number, c: string, o?: Opt) { return this.put(tpl('l' + prof, () => new THREE.LatheGeometry(prof.map(p => new THREE.Vector2(...p)), 24), true), x, y, z, 1, 1, o?.sz ?? 1, c, o) }
+  /** Window glass facing +z, standing on y. kind: 0 an old house, 1 a home, 2 an office or shop. */
+  pane(w: number, h: number, x: number, y: number, z: number, c: string, kind: number, ry = 0) {
+    const s = Math.random() * 97 // each window gets its own room
+    for (const [u, v] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { this.r.push(u * w, v * h, w, h); this.s.push(s, kind) }
+    return this.put(tpl('pane', () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 0, 0, .5, 1, 0, -.5, 1, 0], 3)); return g }), x, y, z, w, h, 1, c, { ry, flat: true })
+  }
   /** Gable roof; the ridge runs along x. */
   gable(w: number, h: number, d: number, x: number, y: number, z: number, c: string, o?: Opt) {
     return this.put(tpl('gable', () => { const s = new THREE.Shape([new THREE.Vector2(-.5, 0), new THREE.Vector2(.5, 0), new THREE.Vector2(0, 1)]); return new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }).translate(0, 0, -.5).rotateY(Math.PI / 2) }), x, y, z, w, h, d, c, o)
@@ -73,6 +79,7 @@ export class Geo {
   geometry() {
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3))
+    if (this.r.length) { g.setAttribute('room', new THREE.Float32BufferAttribute(this.r, 4)); g.setAttribute('seed', new THREE.Float32BufferAttribute(this.s, 2)) }
     return g
   }
 }

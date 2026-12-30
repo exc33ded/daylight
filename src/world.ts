@@ -1,6 +1,5 @@
 import * as THREE from 'three'
 import type RAPIER from '@dimforge/rapier3d-compat'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { ISLANDS, BRIDGES, DECK } from './layout.ts'
 import { Terrain, Painter, makeSea } from './terrain.ts'
 import { Kit, kitMaterials, type Barrier, type Glow } from './kit.ts'
@@ -8,6 +7,7 @@ import { Crowd } from './people.ts'
 import { Traffic } from './traffic.ts'
 import { plantTrees, plantGrass } from './flora.ts'
 import { Geo, lambert } from './geo.ts'
+import { dusk } from './facade.ts'
 import { lerp, clamp } from './util.ts'
 import type { Models } from './real.ts'
 import type { Api, Island } from './islands/common.ts'
@@ -43,22 +43,21 @@ export class World {
   constructor(public scene: THREE.Scene, public R: typeof RAPIER, public phys: RAPIER.World) {}
 
   async build(api: Api, low: boolean, free: boolean, opened: (i: number) => boolean, progress: (n: number) => void, body: Float32Array) {
-    const { R, phys, scene } = this, props = new Map<string, { x: number; y: number; z: number; ry: number }[]>(), models: { m: string; x: number; y: number; z: number; r: number; s: number; g: THREE.Group }[] = []
+    const { R, phys, scene } = this, props = new Map<string, { x: number; y: number; z: number; ry: number }[]>()
     for (let i = 0; i < 5; i++) {
       const def = ISLANDS[i], mod = MODS[i], t = new Terrain(def, i, mod.roads, mod.zones), p = new Painter(mod.base, mod.grass); mod.paint(p)
       scene.add(t.build(p, mod.sand, R, phys, mod.real)); progress((i + .4) / 5); await pause()
-      const k = new Kit(t, !!mod.real), crowd = new Crowd(t, mod.era), traffic = new Traffic(t); mod.build(k, crowd, traffic, api)
+      const k = new Kit(t, true), crowd = new Crowd(t, mod.era), traffic = new Traffic(t); mod.build(k, crowd, traffic, api)
       const group = k.finish(R, phys, def.cx, def.cz, this.mats); plantTrees(k, group, R, phys); const grass = mod.density ? plantGrass(t, group, mod.density * (low ? .45 : 1), mod.tall, mod.real) : []
-      crowd.build(group, R, phys, body); await traffic.build(group, R, phys); scene.add(group)
+      crowd.build(group, R, phys, body); traffic.build(group, R, phys, k.cars); scene.add(group)
       for (const q of k.props) props.set(q.kind, [...(props.get(q.kind) ?? []), { ...q, x: q.x + def.cx, z: q.z + def.cz }])
       for (const g of k.glows) this.glows.push({ ...g, x: g.x + def.cx, z: g.z + def.cz })
       for (const f of k.fires) this.fires.push(new THREE.Vector3(f[0] + def.cx, t.at(f[0], f[1]), f[1] + def.cz))
       for (const f of k.smoke) this.smoke.push({ p: new THREE.Vector3(f.x + def.cx, f.y, f.z + def.cz), r: f.r })
       for (const b of k.barriers) this.barriers.push({ b, x: b.x + def.cx, z: b.z + def.cz })
-      for (const q of k.models) models.push({ ...q, y: t.at(q.x, q.z), g: group })
       this.isles.push({ terrain: t, group, crowd, traffic, grass, mod, barriers: k.barriers }); progress((i + 1) / 5); await pause()
     }
-    await this.buildings(models); this.buildBridges(free, opened)
+    this.buildBridges(free, opened)
     this.sea = makeSea(this.isles.map(i => i.terrain)); scene.add(this.sea.mesh)
     for (const [k, list] of props) {
       const mesh = new THREE.InstancedMesh(propGeo(k), lambert(), list.length); mesh.castShadow = true; mesh.frustumCulled = false; scene.add(mesh)
@@ -67,15 +66,6 @@ export class World {
     for (let i = 0; i < 4; i++) { const l = new THREE.PointLight('#ffb45e', 0, 20, 1.7); this.lights.push(l); scene.add(l) }
     this.flames = new THREE.InstancedMesh(new THREE.LatheGeometry([[0, 0], [.2, .06], [.3, .2], [.27, .38], [.16, .62], [.06, .85], [0, 1]].map(p => new THREE.Vector2(...p)), 14), flameMat(), this.fires.length * 4); this.flames.frustumCulled = false; const c = new THREE.Color(); for (let i = 0; i < this.flames.count; i++) this.flames.setColorAt(i, c.set(['#ff4a12', '#ff6a18', '#ff9a2e', '#ffc860'][i % 4])); scene.add(this.flames)
     this.puffs = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshLambertMaterial({ color: '#8f8196', transparent: true, opacity: .62 }), 150); this.puffs.frustumCulled = false; scene.add(this.puffs)
-  }
-  private async buildings(list: { m: string; x: number; y: number; z: number; r: number; s: number; g: THREE.Group }[]) {
-    const l = new GLTFLoader(), names = [...new Set(list.map(x => x.m))]
-    await Promise.all(names.map(async n => {
-      let src: THREE.Mesh | null = null; try { (await l.loadAsync(`kenney/city/${n}.glb`)).scene.traverse(o => { if (o instanceof THREE.Mesh) src ??= o }) } catch { return }
-      if (!src) return; const mesh = src as THREE.Mesh, own = list.filter(x => x.m === n), mat = new THREE.MeshLambertMaterial({ map: (mesh.material as THREE.MeshStandardMaterial).map }), im = new THREE.InstancedMesh(mesh.geometry, mat, own.length); mat.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.6,.1)))*1.5+vec3(.1,.06,.05),diffuseColor.rgb,.42);') }; im.castShadow = im.receiveShadow = true; mesh.geometry.computeBoundingBox(); const h = mesh.geometry.boundingBox!.max.y
-      own.forEach((o, i) => { this.q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), o.r); im.setMatrixAt(i, this.m.compose(this.v.set(o.x, o.y, o.z), this.q, this.s.setScalar(o.s))); this.phys.createCollider(this.R.ColliderDesc.cuboid(o.s * .44, h * o.s / 2, o.s * .44).setTranslation(o.x - 270, o.y + h * o.s / 2, o.z + 270).setRotation(this.q)) })
-      im.computeBoundingSphere(); own[0].g.add(im)
-    }))
   }
   private buildBridges(free: boolean, opened: (i: number) => boolean) {
     const k = this.bridgeKit = new Kit({ at: () => DECK, def: { cx: 0, cz: 0, entries: [] }, roads: [] } as unknown as Terrain)
@@ -113,7 +103,7 @@ export class World {
     for (const l of this.lights) { const g = l.userData.g as Glow | undefined; l.intensity = g ? g.i * (g.fire ? lerp(.3, 1, night) * (.82 + .18 * Math.sin(t * 11 + g.x) * Math.sin(t * 7.3)) : night) : 0 }
     this.fires.forEach((f, i) => { const on = f.distanceToSquared(p) < 32000; for (let k = 0; k < 4; k++) { const h = (1.35 - k * .24) * (.8 + .3 * Math.sin(t * (9 + k * 2) + i * 3 + k * 2)); this.flames.setMatrixAt(i * 4 + k, this.m.compose(this.v.set(f.x + Math.sin(k * 2.3 + i) * .16, f.y + .12, f.z + Math.cos(k * 2.3 + i) * .16), this.q.setFromEuler(new THREE.Euler(Math.sin(t * 6 + k) * .14, k, Math.cos(t * 5 + k) * .14)), this.s.set(1 - k * .2, on ? h : 0, 1 - k * .2))) } }); this.flames.instanceMatrix.needsUpdate = true
     const near = this.smoke.filter(s => s.p.distanceToSquared(p) < 40000).sort((a, b) => b.r - a.r).slice(0, 25); for (let i = 0; i < 150; i++) { const s = near[i / 6 | 0]; if (!s) { this.puffs.setMatrixAt(i, this.m.makeScale(0, 0, 0)); continue } const a = (t * .12 + i * .1667 + (i / 6 | 0) * .37) % 1, k = s.r * (.5 + a * 2.2) * Math.min(1, (1 - a) * 3); this.puffs.setMatrixAt(i, this.m.compose(this.v.set(s.p.x + a * a * s.r * 7 + Math.sin(i * 3 + t * .5) * s.r * .3, s.p.y + a * s.r * 8, s.p.z + a * s.r * 2), this.q.identity(), this.s.setScalar(k))) } this.puffs.instanceMatrix.needsUpdate = true
-    const w = lerp(.42, 1.25, Math.max(night, clean)); (this.mats.window as THREE.MeshBasicMaterial).color.setScalar(w); this.sea.mesh.position.set(0, 0, 0)
+    const w = lerp(.42, 1.25, Math.max(night, clean)); (this.mats.window as THREE.MeshBasicMaterial).color.setScalar(w); dusk.value = night; this.sea.mesh.position.set(0, 0, 0)
     return honk
   }
 }

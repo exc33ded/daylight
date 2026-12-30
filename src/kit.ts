@@ -5,15 +5,19 @@ import type { Terrain } from './terrain.ts'
 import { rng, noise, type V2 } from './util.ts'
 import { surface } from './real.ts'
 import { weld } from './geo.ts'
+import { courses, rooms } from './facade.ts'
 
 export interface Glow { x: number; y: number; z: number; c: string; i: number; r: number; fire?: boolean }
 export interface PropDef { kind: string; x: number; y: number; z: number; ry: number }
 export interface Barrier { x: number; y: number; z: number; ry: number; w: number; open: boolean; t: number; c: string; auto?: () => boolean; near?: (dt: number, d: number) => void; node?: THREE.Object3D; body?: RAPIER.RigidBody }
-type Kind = 'solid' | 'window' | 'lit' | 'rock' | 'bark' | 'hide'
+type Kind = 'solid' | 'window' | 'lit' | 'rock' | 'bark' | 'hide' | 'brick' | 'mud' | 'block' | 'slate' | 'panel' | 'room' | 'metal' | 'plaster'
 /** On a realistic island, what each painted colour is made of, and its natural colour. */
 const MADE: Record<string, [Kind, string]> = {
   '#c9785a': ['rock', '#b98d6c'], '#b8694f': ['rock', '#a87b5c'], '#d38a66': ['rock', '#c79c78'], '#b0705a': ['rock', '#a88062'], '#a5654f': ['rock', '#96705a'], '#9a8b97': ['rock', '#a39382'], '#7d7488': ['rock', '#8a8076'], '#8d7f8f': ['rock', '#8f857a'], '#5b5468': ['rock', '#5e5852'],
   '#7a5230': ['bark', '#a5825c'], '#5a3626': ['bark', '#5c4634'], '#7a5a48': ['bark', '#7a6048'],
+  '#7a4c34': ['bark', '#8a6a4e'], '#8a5a3c': ['bark', '#96714f'], '#6a4630': ['bark', '#6e5440'], '#a86d42': ['bark', '#a07a55'], '#5a4048': ['bark', '#5c4a42'],
+  '#dccbb0': ['rock', '#d2c4aa'], '#e6d8c0': ['rock', '#dccfb6'], '#c4a988': ['rock', '#b9a284'], '#c9b7a4': ['rock', '#c2b49f'], '#8f8690': ['rock', '#8f8a84'], '#9a8c84': ['rock', '#978c80'], '#e2bd80': ['block', '#d3b583'], '#f0cf96': ['block', '#dcc093'], '#d9ab6e': ['block', '#cba673'], '#e8c284': ['block', '#d6b581'], '#f3dcb2': ['block', '#e2cfa9'],
+  '#c8674a': ['brick', '#a9654a'], '#d98464': ['brick', '#b87355'], '#a8513a': ['brick', '#8f4e39'], '#a06a58': ['brick', '#96503f'], '#8f5c50': ['brick', '#84473a'], '#ad7862': ['brick', '#a35f49'], '#865448': ['brick', '#743d33'], '#4c4658': ['slate', '#565a66'], '#cb8d55': ['mud', '#b98f63'], '#dfa66c': ['mud', '#c39a6e'],
   '#a5683c': ['hide', '#9a6f49'], '#c99a66': ['hide', '#bd9a70'], '#a5714e': ['hide', '#a37d58'], '#96603f': ['hide', '#8d6a4c'], '#7a4a38': ['hide', '#5f4030'], '#5e372c': ['hide', '#4d3428'], '#9a7050': ['hide', '#96775a'], '#7d5a40': ['hide', '#7b5f47'], '#f1e3cc': ['hide', '#d9ccb2'], '#e2d0b4': ['hide', '#cdbc9d'],
 }
 type O = Opt & { s?: boolean; k?: Kind }
@@ -21,9 +25,8 @@ type O = Opt & { s?: boolean; k?: Kind }
 /** Places coloured primitives on an island, in island-local metres. */
 export class Kit {
   chunks = new Map<string, Geo>(); glows: Glow[] = []; fires: V2[] = []; smoke: { x: number; y: number; z: number; r: number; c: string }[] = []
-  props: PropDef[] = []; trees: { t: string; x: number; z: number; s: number; r: number }[] = []; barriers: Barrier[] = []
+  props: PropDef[] = []; cars: { x: number; y: number; z: number; r: number }[] = []; trees: { t: string; x: number; z: number; s: number; r: number; y?: number }[] = []; barriers: Barrier[] = []
   solids: { x: number; y: number; z: number; hx: number; hy: number; hz: number; q: THREE.Quaternion }[] = []
-  models: { m: string; x: number; z: number; r: number; s: number }[] = []
   R = rng(3); ox = 0; oy = 0; oz = 0; rot = 0; private m = new THREE.Matrix4()
   constructor(public t: Terrain, public fine = false) {}
   /** Moves the origin for the calls that follow; y defaults to the ground. */
@@ -44,7 +47,27 @@ export class Kit {
   box(w: number, h: number, d: number, x: number, y: number, z: number, c: string, o?: O) { this.g(o?.k, c).box(w, h, d, x, y, z, this.tint || c, o); if (o?.s) this.solid(w, h, d, x, y, z, o); return this }
   cyl(r: number, h: number, x: number, y: number, z: number, c: string, o?: O) { this.g(o?.k, c).cyl(r, h, x, y, z, this.tint || c, o); if (o?.s) this.solid(r * 1.6, h, r * 1.6, x, y, z, o); return this }
   ball(r: number, x: number, y: number, z: number, c: string, o?: O) { const g = this.g(o?.k, c); this.fine && MADE[c]?.[0] === 'rock' ? g.rock(r, x, y, z, this.tint, o) : g.ball(r, x, y, z, this.tint || c, o); if (o?.s) this.solid(r * 1.5, r * 1.6 * (o.sy ?? 1), r * 1.5, x, y - r * .8 * (o.sy ?? 1), z); return this }
-  gable(w: number, h: number, d: number, x: number, y: number, z: number, c: string, o?: O) { this.g(o?.k).gable(w, h, d, x, y, z, c, o); if (o?.s) this.solid(w, h * .6, d * .5, x, y, z); return this }
+  gable(w: number, h: number, d: number, x: number, y: number, z: number, c: string, o?: O) { this.g(o?.k, c).gable(w, h, d, x, y, z, this.tint || c, o); if (o?.s) this.solid(w, h * .6, d * .5, x, y, z); return this }
+  lathe(prof: [number, number][], x: number, y: number, z: number, c: string, o?: O) { this.g(o?.k, c).lathe(prof, x, y, z, this.tint || c, o); return this }
+  pane(w: number, h: number, x: number, y: number, z: number, kind = 1, c = '#8fa6b8', ry = 0) { this.g('room').pane(w, h, x, y, z, c, kind, ry); return this }
+  /** Calls f once for each wall of a w × d block, with the origin at the foot of that wall and +z pointing out. */
+  walls(w: number, d: number, f: (len: number, side: number) => void) {
+    const { ox, oz, oy, rot } = this
+    for (let i = 0; i < 4; i++) { const a = rot + i * Math.PI / 2, q = (i % 2 ? w : d) / 2; this.at(ox + Math.sin(a) * q, oz + Math.cos(a) * q, a, oy); f(i % 2 ? d : w, i) }
+    return this.at(ox, oz, rot, oy)
+  }
+  /** Plain square-edged trim, cheap enough to use by the thousand. */
+  trim(w: number, h: number, d: number, x: number, y: number, z: number, c: string, o?: O) { return this.box(w, h, d, x, y, z, c, { flat: true, ...o }) }
+  /** A window set back in the wall it stands on: glass, frame, bars, sill and head. bars is panes across and up. */
+  opening(x: number, y: number, w: number, h: number, o: { kind?: number; frame?: string; trim?: string; bars?: [number, number]; deep?: number; sill?: boolean; glass?: string } = {}) {
+    const f = o.frame ?? '#e9e4da', e = o.deep ?? .13, [a, b] = o.bars ?? [2, 2]
+    this.pane(w, h, x, y, .02, o.kind ?? 1, o.glass)
+    this.trim(.09, h, e, x - w / 2, y, e / 2, f).trim(.09, h, e, x + w / 2, y, e / 2, f).trim(w, .09, e, x, y + h - .05, e / 2, f).trim(w, .08, e, x, y, e / 2, f)
+    for (let i = 1; i < a; i++) this.trim(.045, h, .06, x - w / 2 + i * w / a, y, .05, f)
+    for (let i = 1; i < b; i++) this.trim(w, .055, .07, x, y + i * h / b, .055, f)
+    if (o.trim) { this.trim(w + .42, .26, e + .05, x, y + h, (e + .05) / 2, o.trim); if (o.sill !== false) this.trim(w + .34, .12, e + .14, x, y - .12, (e + .14) / 2, o.trim) }
+    return this
+  }
   /** A weathered block of rock in bands; face keeps the front flat enough to paint on. */
   cliff(w: number, h: number, d: number, x: number, y: number, z: number, cs: string[], o?: O & { face?: boolean }) {
     const b = new THREE.BoxGeometry(w, h, d, Math.ceil(w / (this.fine ? .55 : 2.2)), Math.ceil(h / (this.fine ? .5 : 1.5)), Math.ceil(d / (this.fine ? .55 : 2.2))), p = b.attributes.position, sx = this.ox + x, sz = this.oz + z
@@ -99,19 +122,17 @@ export class Kit {
       if (top) for (let k = -l / 2 + .8; k < l / 2; k += 2) this.box(1, .7, th + .1, k, h - .4, 0, top)
     } return this
   }
-  /** Windows on the two long sides of a w × d block; lit is the share that glows at night. */
-  windows(w: number, d: number, y0: number, rows: number, cols: number, ww: number, wh: number, gapY: number, lit = .6, frame = '#5b5468') {
-    for (const s of [1, -1]) for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      const x = (c + .5) / cols * w - w / 2, y = y0 + r * gapY
-      this.box(ww + .18, wh + .18, .08, x, y - .09, s * d / 2, frame)
-      this.R() < lit ? this.box(ww, wh, .14, x, y, s * d / 2, '#ffd08a', { k: 'window' }) : this.box(ww, wh, .14, x, y, s * d / 2, '#6f86a8')
-    } return this
-  }
-  house(w: number, d: number, h: number, wall: string, roof: string, o: { rh?: number; chimney?: boolean; rows?: number; cols?: number; lit?: number; door?: string } = {}) {
-    this.box(w, h, d, 0, 0, 0, wall, { s: true }).gable(w + .5, o.rh ?? h * .5, d + .7, 0, h, 0, roof, { s: true })
-    const rows = o.rows ?? Math.max(1, Math.round(h / 2.8)); this.windows(w, d, 1.2, rows, o.cols ?? Math.max(1, Math.round(w / 2.4)), .75, 1, h / rows, o.lit)
-    for (const s of [1, -1]) this.box(.95, 1.9, .16, -w * .0 + w * .02, 0, s * (d / 2 + .02), o.door ?? '#6a3b34')
-    if (o.chimney !== false) { this.box(.7, 1.6, .7, w * .32, h + (o.rh ?? h * .5) * .35, d * .12, '#8a5650'); this.puff(w * .32, h + (o.rh ?? h * .5) * .35 + 1.8, d * .12, .5, '#8d8492') }
+  /** A brick or plastered house: sash windows with stone heads and sills, a panelled door, gutters, and pots on the chimney. */
+  house(w: number, d: number, h: number, wall: string, roof: string, o: { rh?: number; chimney?: boolean; rows?: number; cols?: number; door?: string } = {}) {
+    const st = '#cdc3b0', rh = o.rh ?? h * .5, rows = o.rows ?? Math.max(1, Math.round(h / 2.8)), cols = o.cols ?? Math.max(1, Math.round(w / 2.4)), F = h / rows, dr = '#33302e', k: Kind = wall in MADE ? 'solid' : 'plaster', tile: Kind = roof in MADE ? 'solid' : 'slate'
+    this.box(w, h + .3, d, 0, -.3, 0, wall, { s: true, k }).trim(w + .12, .55, d + .12, 0, -.3, 0, '#a39a8a', { k: 'block' }).gable(w + .06, rh, d + .8, 0, h, 0, roof, { s: true, k: tile }).trim(w + .1, .12, .22, 0, h + rh - .07, 0, '#4a4c52')
+    const at = cols % 2 ? 0 : -w / cols / 2
+    this.walls(w, d, (len, s) => {
+      if (s % 2) { if (h > 4) this.opening(0, h * .62, .8, 1.2, { trim: st }); return }
+      this.trim(len, .12, .2, 0, h - .08, .34, dr).trim(.09, h, .09, len / 2 - .12, 0, .1, dr).trim(len + .02, .16, .1, 0, h - .34, .03, st); if (rows > 1) this.trim(len + .02, .14, .07, 0, F + .15, .02, st)
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const x = (c + .5) / cols * len - len / 2; if (!r && Math.abs(x - at) < .1) { const D = o.door ?? '#4a2f2a'; this.trim(1, 2.05, .1, x, 0, .02, D); for (const a of [-.23, .23]) for (const b of [.2, 1.05]) this.trim(.32, .72, .04, x + a, b, .08, D); this.pane(1, .4, x, 2.1, .04, 1).trim(.16, 2.65, .2, x - .6, 0, .06, st).trim(.16, 2.65, .2, x + .6, 0, .06, st).trim(1.6, .24, .28, x, 2.55, .08, st).trim(1.5, .18, .55, x, -.05, .3, st).ball(.05, x + .36, 1, .1, '#c9a24a') } else this.opening(x, (r ? F * r + .75 : .95), Math.min(1.05, len / cols * .5), Math.min(1.55, F - 1.35), { trim: st }) }
+    })
+    if (o.chimney !== false) { const x = w * .5 - .5, y = h + rh * .5; this.box(.95, rh * .5 + 1.3, .75, x, y, 0, '#8f5c50').trim(1.12, .16, .92, x, y + rh * .5 + 1.15, 0, st); for (const a of [-.28, 0, .28]) this.cyl(.12, .5, x + a, y + rh * .5 + 1.3, 0, '#b0694a', { rt: .8 }); this.puff(x, y + rh * .5 + 2.2, 0, .5, '#8d8492') }
     return this
   }
   boulders(cx: number, cz: number, rad: number, n: number, c = '#9a8b97', s = 1) { for (let i = 0; i < n; i++) { const a = this.R() * 6.28, d = rad * (.6 + this.R() * .5), x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d; this.at(x, z).rock(0, 0, (.3 + this.R() * .9) * s, c) } return this }
@@ -120,7 +141,7 @@ export class Kit {
     const g = new THREE.Group(); g.position.set(cx, 0, cz)
     for (const [k, geo] of this.chunks) {
       const kind = k.split('|')[0] as Kind, m = new THREE.Mesh(geo.geometry(), mats[kind])
-      if (kind !== 'window' && kind !== 'lit') m.castShadow = m.receiveShadow = true
+      if (kind !== 'window' && kind !== 'lit' && kind !== 'room') m.castShadow = m.receiveShadow = true
       g.add(m)
     }
     for (const s of this.solids) world.createCollider(R.ColliderDesc.cuboid(s.hx, s.hy, s.hz).setTranslation(s.x + cx, s.y, s.z + cz).setRotation(s.q).setFriction(.3))
@@ -134,4 +155,6 @@ export class Kit {
     return g
   }
 }
-export function kitMaterials() { return { rock: surface('rock', .13, .9, .9), bark: surface('bark', .9, .8, .8), hide: surface('dry', .55, .5, .35, .85), solid: lambert(), window: new THREE.MeshBasicMaterial({ vertexColors: true }), lit: new THREE.MeshBasicMaterial({ vertexColors: true }) } }
+export function kitMaterials() { return { rock: surface('rock', .13, .9, .9), bark: surface('bark', .9, .8, .8), hide: surface('dry', .55, .5, .35, .85), solid: lambert(), window: new THREE.MeshBasicMaterial({ vertexColors: true }), lit: new THREE.MeshBasicMaterial({ vertexColors: true }),
+  brick: courses(.34, .12, { joint: .016, tone: 1.45, vary: .5, wear: .3 }), mud: courses(.62, .2, { joint: .03, tone: .84, vary: .16, wear: .45, rough: .98 }), block: courses(1.25, .62, { joint: .03, tone: .62, vary: .2, wear: .32 }),
+  slate: courses(.4, .3, { joint: .02, tone: .5, vary: .35, wear: .25, lap: .6, rough: .62 }), panel: courses(3, 1.65, { joint: .035, tone: .6, vary: .05, bond: 0, wear: .1, rough: .5 }), plaster: courses(9, 9, { joint: 0, tone: 1, vary: 0, wear: .16, rough: .95 }), metal: courses(9, 9, { joint: 0, tone: 1, vary: 0, wear: .06, rough: .32, metal: .75 }), room: rooms() } }

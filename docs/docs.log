@@ -14,3 +14,10 @@ updated  architecture.md    how the site is published
 == 2026-12-30 09542f7  commits: 09542f7 Load faster
 updated  architecture.md    what must be ready before play
 updated  technical/frontend/islands.md    new Loading section
+
+== 2026-12-30 0e0c9d2  commits: not committed yet; detailed buildings and a shorter ending
+created  references.md    what the buildings were modelled on
+updated  technical/frontend/islands.md    detailed buildings, rooms behind windows
+updated  technical/frontend/driving-and-ending.md    the pull and return, fewer cracks, 16 seconds
+updated  technical/frontend/driving-and-ending.md    seamless break, drawing tools, floors and heights, moving life, src/shapes.ts
+updated  non-technical/playing.md    opening the blueprint again

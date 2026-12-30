@@ -62,10 +62,17 @@ function treeGeo(t: string) {
     P.limb([[0, -.2, 0], [0, 1.2, 0], [0, 2.4, 0], [0, 3.6, 0], [0, 4.8, 0], [0, 5.4, 0]], .17, .015, '#7d6a5a')
     for (let i = 0; i < 13; i++) { const y = .85 + i * .37, r = 1.45 * (1 - i / 13) + .28, n = Math.max(6, 13 - i); for (let k = 0; k < n; k++) { const a = k / n * 6.283 + i * .7, cx = Math.cos(a), cz = Math.sin(a), w = r * .5, tip = -.42 * r, ph = P.g; for (const [m, l] of [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]]) { ph.p.push(cx * r * l * 1.1 - cz * w * m, y + tip * l + .18, cz * r * l * 1.1 + cx * w * m); const nn = Math.hypot(1, 1.3); ph.n.push(cx / nn, 1.3 / nn, cz / nn); const s = l * .3 + .35, snow = R() * .35 + (l ? .1 : 0); ph.c.push(.09 * s * 2 + snow * .8, .2 * s * 2 + snow * .8, .13 * s * 2 + snow * .85); P.bend.push(.2 + i * .06); P.uv.push(.625 + m * .12, .25 + (l - .5) * .48) } } }
   }
-  else if (t === 'palm') { g.cyl(.2, 4.4, 0, 0, 0, '#a5714a', { rt: .7, rz: .07 }); pad(.1); for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28; for (let k = 0; k < 4; k++) { const d = .35 + k * .55; g.box(.62, .07, .5 - k * .1, -.3 + Math.cos(a) * d, 4.45 + Math.sin(k * .8) * .3 - k * k * .13, Math.sin(a) * d, k % 2 ? '#6d9a3f' : '#7fae45', { ry: -a, rz: .35 - k * .33 }) } } pad(1); for (let i = 0; i < 5; i++) g.ball(.14, -.3 + Math.cos(i * 1.26) * .25, 4.2, Math.sin(i * 1.26) * .25, '#a4502c'); pad(.1) }
-  else if (t === 'bare') { g.cyl(.24, 2.8, 0, 0, 0, '#4c4048', { rt: .5 }); for (let i = 0; i < 7; i++) { const a = i * 2.4, y = 1.5 + i * .22; g.beam([0, y, 0], [Math.cos(a) * 1.2, y + 1.1, Math.sin(a) * 1.2], .06, '#4c4048') } pad(.2) }
+  else if (t === 'palm') {
+    const top = [-.45, 5.4, .1] as const; P.limb([[0, -.2, 0], [-.05, 1, 0], [-.14, 2, .02], [-.24, 3, .05], [-.35, 4.2, .08], [...top]], .27, .17, '#a08a70'); for (let i = 0; i < 26; i++) { const y = i * .2, q = y / 5.4; g.cyl(.27 - q * .06, .1, -.45 * q ** 1.4, y, .1 * q, i % 2 ? '#8a7258' : '#9d8468', { rt: 1.22 }) } P.pad(.05, true)
+    // long arching fronds, each a rib with narrow leaflets hanging either side
+    for (let i = 0; i < 22; i++) { const a = i * 2.39996, up = 1.1 - (i / 22) * 1.75, L = 2.5 + R() * .5, ca = Math.cos(a), sa = Math.sin(a), at = (u: number) => [top[0] + ca * L * u, top[1] + up * L * .62 * u - u * u * L * .62, top[2] + sa * L * u]
+      for (let n = 0; n < 17; n++) { const u = .1 + n / 17 * .9, p = at(u), len = .62 * Math.sin(Math.min(1, u * 1.25 + .12) * 2.6) + .12; for (const m of [-1, 1]) { const x = -sa * m, z = ca * m, w = .05, q = [p[0] + x * len + ca * .28, p[1] - len * .42, p[2] + z * len + sa * .28], v = .55 + .45 * R(); g.p.push(p[0] - ca * w, p[1], p[2] - sa * w, p[0] + ca * w, p[1], p[2] + sa * w, q[0], q[1], q[2]); for (let e = 0; e < 3; e++) { g.n.push(ca * .3, .9, sa * .3); const tipc = e === 2 ? 1.15 : .8; g.c.push(.16 * v * tipc, .25 * v * tipc, .07 * v * tipc); P.bend.push(.2 + u * .9); P.uv.push(.97, .94) } } }
+      for (let n = 0; n < 5; n++) g.beam(at(n / 5) as [number, number, number], at((n + 1) / 5) as [number, number, number], .035, '#8a8a4a'); pad(.5) }
+    for (let i = 0; i < 26; i++) g.ball(.075, top[0] + Math.cos(i * 2.4) * (.2 + i % 5 * .05), top[1] - .25 - (i % 7) * .09, top[2] + Math.sin(i * 2.4) * (.2 + i % 5 * .05), '#7a3d22'); pad(.1)
+  }
+  else if (t === 'bare') { const C = '#6a5e58', grow = (p: [number, number, number], a: number, tilt: number, l: number, w: number, d: number) => { const q: [number, number, number] = [p[0] + Math.cos(a) * Math.sin(tilt) * l, p[1] + Math.cos(tilt) * l, p[2] + Math.sin(a) * Math.sin(tilt) * l]; g.beam(p, q, w, C, .62); P.pad(.1 + d * .12, true); if (d < 4) for (let i = 0; i < (d < 2 ? 3 : 2); i++) grow(q, a + i * 2.3 + R() * .9, Math.min(1.25, tilt * .6 + .3 + R() * .35), l * (.66 + R() * .16), w * .6, d + 1) }; grow([0, -.2, 0], 0, .03, 1.9, .2, 0) }
   else if (t === 'bush') { P.crown(0, .45, 0, .75, .75, 60, .3, '#aeb964', '#5d6c34').crown(.6, .35, .3, .55, .75, 34, .27, '#aeb964', '#5d6c34').crown(-.45, .3, .35, .5, .75, 26, .26, '#b9b868', '#666f38') }
-  else if (t === 'topiary') { g.cyl(.12, 1, 0, 0, 0, '#c9d1d6'); pad(); g.ball(.95, 0, 1.75, 0, '#a7dcc0', { flat: true }); pad(.15) }
+  else if (t === 'topiary') { P.limb([[0, -.1, 0], [0, 1, 0]], .09, .07, '#9a8f84'); P.crown(0, 1.75, 0, .86, 1, 150, .22, '#b4d8a8', '#5f8f6c') }
   else if (t === 'reed') { for (let i = 0; i < 9; i++) { const a = i * 2.4, d = .12 * i / 2; g.cyl(.035, 1.3 + (i % 4) * .22, Math.cos(a) * d, 0, Math.sin(a) * d, '#8aa04a', { seg: 4, rz: Math.cos(a) * .1 }) } pad(.7) }
   const q = g.geometry(); q.setAttribute('bend', new THREE.Float32BufferAttribute(P.bend, 1)); q.setAttribute('uv', new THREE.Float32BufferAttribute(P.uv, 2)); return q
 }
@@ -79,10 +86,10 @@ export function plantTrees(k: Kit, group: THREE.Group, RP: typeof RAPIER, world:
     let g = geos.get(type); if (!g) geos.set(type, g = treeGeo(type))
     const im = new THREE.InstancedMesh(g, treeMat, list.length); im.castShadow = im.receiveShadow = true
     list.forEach((t, i) => {
-      const y = k.t.at(t.x, t.z)
+      const y = t.y ?? k.t.at(t.x, t.z)
       im.setMatrixAt(i, m.compose(new THREE.Vector3(t.x, y - .1, t.z), q.setFromAxisAngle(up, t.r), new THREE.Vector3(t.s, t.s * (.9 + R() * .25), t.s)))
       im.setColorAt(i, c.setHSL(0, 0, .84 + R() * .16))
-      if (type !== 'bush' && type !== 'reed') world.createCollider(RP.ColliderDesc.cylinder(1.5, .3 * t.s).setTranslation(t.x + k.t.def.cx, y + 1.4, t.z + k.t.def.cz))
+      if (type !== 'bush' && type !== 'reed' && t.y === undefined) world.createCollider(RP.ColliderDesc.cylinder(1.5, .3 * t.s).setTranslation(t.x + k.t.def.cx, y + 1.4, t.z + k.t.def.cz))
     })
     im.computeBoundingSphere(); group.add(im)
   }

@@ -34,6 +34,8 @@ export class Car {
     this.body.setLinvel({ x: 0, y: 0, z: 0 }, true); this.body.setAngvel({ x: 0, y: 0, z: 0 }, true)
     this.read(); this.p0.copy(this.p1); this.q0.copy(this.q1); this.sync(1, 0); this.flipped = 0
   }
+  /** Moves the car straight up without disturbing how it is driving. */
+  lift(h: number) { const t = this.body.translation(); this.body.setTranslation({ x: t.x, y: t.y + h, z: t.z }, true); this.p0.y += h; this.p1.y += h; this.pos.y += h; this.chassis.position.y += h }
   /** The car takes a blow at a point on its body: it loses speed, dips its nose, and twists if hit off centre. */
   recoil(x: number, z: number, share: number) {
     const b = this.body, v = b.linvel(), m = b.mass(), rx = x - this.p1.x, rz = z - this.p1.z, side = clamp(-rx * this.fwd.z + rz * this.fwd.x, -1, 1), dir = Math.sign(this.along) || 1, hit = Math.min(1, this.speed / 14)
