@@ -8,7 +8,9 @@ Daylight is a 3D driving game that runs in the browser. You drive across five co
 
 ## Play it
 
-You need [Node.js](https://nodejs.org) 22 or newer and a desktop browser with WebGL 2, such as Chrome, Edge or Firefox.
+**[Play in your browser](https://exc33ded.github.io/daylight/)**. It needs a computer with a keyboard, and the first load takes a moment.
+
+To run it yourself, you need [Node.js](https://nodejs.org) 22 or newer and a desktop browser with WebGL 2, such as Chrome, Edge or Firefox.
 
 ```
 npm install
@@ -76,7 +78,7 @@ npm run build    # type-check, then build a static site into dist/
 npm run preview  # serve the finished build
 ```
 
-Built with [three.js](https://threejs.org), [Rapier](https://rapier.rs) physics, TypeScript and Vite. There is no server: `dist/` is a plain static site that any static host can serve.
+Built with [three.js](https://threejs.org), [Rapier](https://rapier.rs) physics, TypeScript and Vite. There is no server: `dist/` is a plain static site that any static host can serve. Every push to `main` is tested and published to GitHub Pages by `.github/workflows/deploy.yml`.
 
 | Folder | What is there |
 |---|---|
