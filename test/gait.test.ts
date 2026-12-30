@@ -14,3 +14,8 @@ test('planted feet stay where they are put', () => {
     assert.ok(hi - lo < .01, `foot slides ${hi - lo} at ${v}`); assert.ok(low > -.015, `foot goes ${low} into the ground at ${v}`)
   }
 })
+test('the walk stays close to published joint angles', () => {
+  // degrees at 0, 10 … 100% of a stride for a normal adult walk: hip and knee bend, ankle up
+  const real = [[30, 26, 17, 6, -4, -10, -4, 14, 27, 32, 30], [5, 18, 18, 9, 5, 12, 38, 60, 46, 14, 5], [0, -6, 3, 8, 10, 6, -17, -8, 0, 1, 0]], drop = drops(1.3)
+  for (let i = 0; i <= 10; i++) joints(1.3, i / 10, drop(i / 10)).slice(0, 3).forEach((a, k) => assert.ok(Math.abs(a * 57.3 - real[k][i]) < 11, `joint ${k} at ${i * 10}%: ${(a * 57.3).toFixed(0)} instead of ${real[k][i]}`))
+})

@@ -91,7 +91,7 @@ async function boot() {
   let r = 0, pushT = 9, hitT = 0, kick = 0, line = -1, apS = 0, dwell = 0, stop: Entry | null = null, tour = 0
   const path = new Track([[-118, 118], [-72, 72], ...LOOP.pts.slice(0, 1)], false), stops = ISLANDS[4].entries.map(e => ({ e, s: LOOP.nearest(e.x, e.z).s })), pathAt = (s: number) => s < path.len ? path.at(s) : LOOP.at(s - path.len)
   const setLevel = (l: number) => { level = l; car.setLevel(l); if (!save.free) save.level = Math.max(1, l); car.top = l >= 4 ? 11 : 14; car.topBoost = l >= 4 ? 13 : 24; $('#clock').hidden = l < 3; $('#gps').hidden = l < 4; $('#fines').hidden = l < 4 || !save.fines }
-  const showHits = () => { $('#hits').hidden = !save.hits; $('#hits b').textContent = String(save.hits); $('#hits span').textContent = save.hits === 1 ? 'person hit' : 'people hit' }
+  let hitsT = 0; const showHits = () => { const h = $('#hits'); h.classList.add('on'); clearTimeout(hitsT); hitsT = window.setTimeout(() => h.classList.remove('on'), 6000); $('#hits b').textContent = String(save.hits); $('#hits span').textContent = save.hits === 1 ? 'person hit' : 'people hit' }
   const discover = (e: Entry, a = false) => { const n = !found.has(e.id), b = counts(); found.add(e.id); ui.card(e, n, a); if (n) { a ? sound.chime() : sound.found(); tint(); const i = ISLANDS.findIndex(q => q.entries.includes(e)); if (!save.free && i < 4 && !bridgeOpen(i, b, false) && bridgeOpen(i, counts(), false)) setTimeout(() => ui.toast('The next bridge is open.'), 900); ui.place(island, counts()[island], save); persist() } }
   const reset = () => { if (mode === 'blue') car.place(car.pos.x, VOID_Y + 1.3, car.pos.z, car.yaw); else { car.place(safe.x, Math.max(ground(safe.x, safe.z), DECK - .2) + 1.4, safe.z, safe.yaw) } }
   const engage = () => { auto = true; car.top = 9; car.topBoost = 9; $('#prompt').hidden = true; let b = 1e9; for (let s = 0; s < path.len + LOOP.len; s += 2) { const p = pathAt(s), d = Math.hypot(p[0] - car.pos.x, p[1] - car.pos.z); if (d < b) { b = d; apS = s } } if (b > 12) { const p = pathAt(apS); car.place(p[0], DECK + 1.3, p[1], p[2]) } }
@@ -109,7 +109,7 @@ async function boot() {
   hour = 18.15; car.place(-270 - 52.6, DECK + 1.2, -270 + 68, 3.9); car.setLevel(level)
   const begin = () => {
     if (mode !== 'title') return; sound.start(); $('#title').classList.add('gone'); document.body.classList.remove('titled'); $('#hud').hidden = false; canvas.focus?.(); btn.blur()
-    hour = save.hour; if (save.pos) { safe.x = save.pos[0]; safe.z = save.pos[1]; safe.yaw = save.pos[2] } mode = 'drive'; setLevel(level); showHits(); reset(); cam.position.copy(car.pos).add(new THREE.Vector3(-20, 16, 20)); if (level === 5) engage(); if (!found.size && !save.free) setTimeout(() => ui.toast('Drive towards the floating lights.'), 5200)
+    hour = save.hour; if (save.pos) { safe.x = save.pos[0]; safe.z = save.pos[1]; safe.yaw = save.pos[2] } mode = 'drive'; setLevel(level); reset(); cam.position.copy(car.pos).add(new THREE.Vector3(-20, 16, 20)); if (level === 5) engage(); if (!found.size && !save.free) setTimeout(() => ui.toast('Drive towards the floating lights.'), 5200)
   }
   btn.disabled = false; btn.textContent = save.free ? 'Drive free' : found.size ? 'Keep driving' : 'Start driving'; btn.onclick = begin; btn.focus({ focusVisible: false } as FocusOptions)
   addEventListener('beforeunload', persist); document.addEventListener('visibilitychange', () => { if (document.hidden) persist() })

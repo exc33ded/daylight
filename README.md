@@ -4,9 +4,7 @@
 
 Daylight is a 3D driving game that runs in the browser. You drive across five connected islands, each one an age of human history, and find out how ordinary people spent their days: when they slept, how they worked, and who decided what time it was.
 
-[![Preview of the game: click for the full video](docs/media/preview.gif)](docs/media/daylight-demo.mp4)
-
-**[Watch the full demo video](docs/media/daylight-demo.mp4)** (46 seconds, no sound)
+![The title screen: a small yellow car beside a camp fire at dusk](docs/media/title.jpg)
 
 ## Play it
 
@@ -44,15 +42,16 @@ Progress is saved in your browser.
 
 - **76 real stories**, each with its sources. Stop at a floating light and press E for a short version; the journal has the longer one with links.
 - **A car with weight.** Suspension, skids, jumps and collisions run on a real physics engine. The car gains something at every bridge.
-- **People who live there.** They work, talk, cook, play and sleep by the hour. Their feet are planted on the ground as they walk, and they run when they are frightened.
-- **Consequences.** Hit someone and the car jolts, they fall, and a counter keeps the number. Children always get out of the way.
+- **People who live there.** They work, talk, cook, play and sleep by the hour. Their steps are fitted to published measurements of how people really walk. Friends walk side by side, and everyone goes round slower people.
+- **Consequences.** Hit someone and the car jolts and they fall. After a while they get up and walk off, with a mark over their head that fades. A counter slides in, then hides again. Children always get out of the way.
 - **Bridges you can feel.** Find six stories and the next bridge opens. Something happens halfway across.
 - **An ending** worth reaching.
 
 | | |
 |---|---|
-| ![A discovery](docs/media/discover.jpg) A story by the fire | ![Someone walking home](docs/media/people.jpg) Someone carrying a basket |
-| ![A bridge](docs/media/bridge.jpg) Crossing into another age | ![The hit counter](docs/media/hit.jpg) The counter remembers |
+| ![A discovery](docs/media/discover.jpg) A story by the fire | ![Someone walking home](docs/media/people.jpg) Carrying baskets home |
+| ![A bridge](docs/media/bridge.jpg) Crossing into another age | ![Two friends walking](docs/media/pairs.jpg) Friends walk side by side |
+| ![Hitting someone](docs/media/hit.jpg) Hit someone and it is counted | ![Getting up](docs/media/getting-up.jpg) They get back up, marked for a while |
 
 <details>
 <summary><b>Pictures of the ending (spoiler)</b></summary>
