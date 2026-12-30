@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import { parseSave, fresh, bridgeOpen, tick, within, resist, RESIST_TIME, cracksAt, tug, TUG, parseBuild, cutPart, joins, extend, type Part, KEYS, NEED } from '../src/logic.ts'
+import { parseSave, fresh, bridgeOpen, tick, within, resist, RESIST_TIME, cracksAt, tug, TUG, parseBuild, cutPart, joins, extend, climb, share, arc, type Part, KEYS, NEED } from '../src/logic.ts'
 
 test('save survives a round trip and rejects junk', () => {
   const s = { ...fresh(), found: ['a', 'b'], level: 3, hits: 7, pos: [1, 2, 3] as [number, number, number] }
@@ -67,4 +67,23 @@ test('erasing takes a little at a time, and bringing back restores it exactly', 
 test('a raised line keeps its heights when erased and brought back', () => {
   const n = Array.from({ length: 80 }, (_, i) => i), road: Part = ['road', n, n.slice(0, 40)], { rest, off } = cutPart(road)
   assert.ok(rest && joins(rest, off)); extend(rest, off); assert.deepEqual(rest, road)
+})
+
+test('a raised road reaches its floor smoothly, stays there, and comes back down', () => {
+  let a = { h: 0, g: 0, from: 0, to: 2.8, hold: 5 }, top = 0; assert.equal(climb(a, 4.9).h, 0)
+  for (let i = 0; i < 30; i++) { const b = climb(a, 1.5); assert.ok(b.h >= a.h - 1e-9 && Math.abs(b.h - a.h) < .4 && Math.abs(b.g - a.g) < .1); a = b; top = Math.max(top, a.h) }
+  assert.equal(a.h, 2.8); assert.ok(top < 2.85); a = { ...a, to: 0, hold: 0 }; for (let i = 0; i < 30; i++) a = climb(a, 1.5); assert.equal(a.h, 0)
+})
+
+test('traffic is shared between roads and never crowds them', () => {
+  assert.deepEqual(share([100], 150, 5, 50), [1]); assert.deepEqual(share([20], 150, 5, 50), [0]); assert.deepEqual(share([400, 100, 30], 150, 5, 50), [3, 1, 0])
+  assert.equal(share(Array(40).fill(300), 150, 5, 50).reduce((a, b) => a + b), 5)
+})
+
+test('a curve leaves in the right direction and ends exactly where it was clicked', () => {
+  for (const [a, tx, tz] of [[0, 30, 0], [0, 20, -20], [0, 20, 20], [Math.PI / 2, 25, -5], [0, -10, 30]]) {
+    const p = arc(0, 0, a, tx, tz, 4)!; assert.ok(Math.hypot(p.at(-2)! - tx, p.at(-1)! - tz) < 1e-6); assert.ok(Math.abs(Math.atan2(-p[1], p[0]) - a) < .2)
+    for (let i = 2; i < p.length; i += 2) assert.ok(Math.hypot(p[i] - p[i - 2], p[i + 1] - p[i - 1]) < 2.3)
+  }
+  assert.equal(arc(0, 0, 0, 0, 3, 4), null); assert.equal(arc(0, 0, 0, -30, 0, 4), null); assert.ok(arc(0, 0, null, -30, 0, 4))
 })

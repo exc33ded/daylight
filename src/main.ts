@@ -72,6 +72,7 @@ async function boot() {
     e.preventDefault(); if (e.repeat) return; held.add(a)
     if (a === 'journal' && mode === 'drive') { const d = $<HTMLDialogElement>('#journal'); d.open ? d.close() : ui.journal() }
     if (a === 'discover') mode === 'blue' ? build?.put() : tryDiscover()
+    if (a === 'brake' && mode === 'blue' && build?.jump()) return
     if (a === 'reset' && (mode === 'drive' || mode === 'blue')) reset()
     if (auto && mode === 'drive' && DRIVE.includes(a)) (pushT = 0)
   })
@@ -80,7 +81,7 @@ async function boot() {
   const tryDiscover = () => { const open = !$('#card').hidden; if (near && !(open && ui.shown === near.id)) { wantT = 0; discover(near) } else if (open) { if (performance.now() - ui.since > 900) ui.hideCard() } else wantT = 1 }
   $('#prompt').onclick = () => tryDiscover()
   addEventListener('keyup', e => { const a = act(e.code || 'Key' + e.key.toUpperCase()); if (a) held.delete(a) }); addEventListener('blur', () => held.clear())
-  canvas.addEventListener('pointerdown', e => { drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId) }); canvas.addEventListener('pointerup', () => drag = null); canvas.addEventListener('pointercancel', () => drag = null)
+  canvas.addEventListener('contextmenu', e => { if (mode === 'blue') e.preventDefault() }); canvas.addEventListener('pointerdown', e => { if (!(mode === 'blue' && build?.byHand && e.button === 0)) drag = [e.clientX, e.clientY]; canvas.setPointerCapture(e.pointerId) }); canvas.addEventListener('pointerup', () => drag = null); canvas.addEventListener('pointercancel', () => drag = null)
   canvas.addEventListener('pointermove', e => { if (!drag) return; orbit -= (e.clientX - drag[0]) * .006; tilt = clamp(tilt + (e.clientY - drag[1]) * .004, -.36, .75); drag = [e.clientX, e.clientY]; idle = 0 })
   canvas.addEventListener('wheel', e => { zoom = clamp(zoom * (1 + Math.sign(e.deltaY) * .08), .55, 1.8) }, { passive: true })
   const pauseMenu = () => { held.clear(); $('#toWorld').hidden = mode !== 'blue'; $('#toBlue').hidden = mode !== 'drive' || !save.free; $<HTMLDialogElement>('#pause').showModal() }
@@ -103,7 +104,7 @@ async function boot() {
   const SAY = [[1.8, 4.8, 'You got out.'], [5.4, 9, 'No road here. No map. Nobody keeping time.'], [9.6, 14, 'Build your own.']] as const, OPEN = 9.6, tone = renderer.toneMapping
   /** The same spot, camera, speed and held keys, but on the empty sheet. */
   const toBlue = () => {
-    persist(); mode = 'blue'; auto = false; ui.voice(''); ui.hideCard(); document.body.classList.add('void'); setLevel(0); Crowd.wake = 0; car.top = 22; car.topBoost = 38
+    persist(); mode = 'blue'; auto = false; ui.voice(''); ui.hideCard(); document.body.classList.add('void'); setLevel(0); Crowd.wake = 0; car.top = 15; car.topBoost = 25; car.steady()
     for (const o of car.chassis.children) if (o !== car.lamp) o.visible = false // the lamp must stay: one light fewer makes every material compile again
     drop = VOID_Y - Math.max(ground(car.pos.x, car.pos.z), DECK - .3); car.lift(drop); cam.position.y += drop
     phys.createCollider(RAPIER.ColliderDesc.cuboid(5000, 1, 5000).setTranslation(0, VOID_Y - 1, 0).setFriction(1)); blue = sheet ?? new Blueprint(models.car); build = new Build(blue.scene, RAPIER, phys, car, cam, canvas, sound, keyName(k.discover))
@@ -132,7 +133,7 @@ async function boot() {
       const pos = car.pos; let s = apS; while (Math.hypot(pathAt(s)[0] - pos.x, pathAt(s)[1] - pos.z) < 6.5) s += .5; apS = s; const p = pathAt(s), tx = p[0] + Math.sin(p[2]) * veer, tz = p[1] + Math.cos(p[2]) * veer, a = angDiff(car.yaw, Math.atan2(-(tz - pos.z), tx - pos.x)); if (apS > path.len + LOOP.len) { apS -= LOOP.len; tour++; if (r < .02) { ui.voice('Another lap? There is nothing you need to do.'); setTimeout(() => { if (r < .02) ui.voice('') }, 6000) } }
       i.turn = clamp(a * 2.2, -1, 1); i.gas = dwell > 0 ? 0 : clamp(.62 + surge * .6, 0, 1); car.top = 9 + Math.max(0, surge) * 6; i.brake = dwell > 0 || surge < -.45; i.boost = false
     } else {
-      const go = mode === 'drive' || mode === 'blue', o = !ui.open && go; i.gas = o ? (down('forward') ? 1 : 0) - (down('back') ? 1 : 0) : 0; i.turn = o ? (down('left') ? 1 : 0) - (down('right') ? 1 : 0) : 0; i.brake = o ? down('brake') : true; i.boost = o && down('boost')
+      const go = mode === 'drive' || mode === 'blue', o = !ui.open && go && !build?.above; i.gas = o ? (down('forward') ? 1 : 0) - (down('back') ? 1 : 0) : 0; i.turn = o ? (down('left') ? 1 : 0) - (down('right') ? 1 : 0) : 0; i.brake = o ? mode === 'drive' && down('brake') : true; i.boost = o && down('boost')
     }
     car.step(dt); phys.step(); car.after(dt)
   }
@@ -212,8 +213,16 @@ async function boot() {
     // you are thrown forward as the car checks, then settle back
     if (lurch || lurchV) { const h = Math.min(dt, .033); lurchV += (-150 * lurch - 15 * lurchV) * h; lurch += lurchV * h; if (Math.abs(lurch) + Math.abs(lurchV) < .01) lurch = lurchV = 0; cam.position.addScaledVector(lurchDir, lurch) }
     shake = Math.max(0, shake - dt); if (shake > 0) cam.position.add(new THREE.Vector3(Math.random() - .5, Math.random() - .5, Math.random() - .5).multiplyScalar(shake * .7))
-    look.copy(target).add(new THREE.Vector3(car.fwd.x * 2.4, 1.1 - wide * 3, car.fwd.z * 2.4)); cam.lookAt(look)
+    look.copy(target).add(new THREE.Vector3(car.fwd.x * 2.4, 1.1 - wide * 3, car.fwd.z * 2.4)); 
+    // from above: the keys slide the view over the drawing, and the camera swings up and back down
+    const over = mode === 'blue' && !!build?.above; if (over && !swoop) { eye.set(p.x, p.z); planYaw = camYaw } swoop = clamp(swoop + (over ? dt : -dt) * 1.6)
+    if (swoop) {
+      const b = planYaw + orbit, v = over && !ui.open ? 38 * zoom * (down('boost') ? 2.2 : 1) * dt : 0, fw = ((down('forward') ? 1 : 0) - (down('back') ? 1 : 0)) * v, rt = ((down('right') ? 1 : 0) - (down('left') ? 1 : 0)) * v, t = swoop * swoop * (3 - 2 * swoop)
+      eye.x += Math.cos(b) * fw + Math.sin(b) * rt; eye.y += -Math.sin(b) * fw + Math.cos(b) * rt; want.set(eye.x - Math.cos(b) * 34 * zoom, VOID_Y + 68 * zoom, eye.y + Math.sin(b) * 34 * zoom); cam.position.lerp(want, t); look.lerp(want.set(eye.x, VOID_Y, eye.y), t)
+    }
+    cam.lookAt(look)
   }
+  let swoop = 0, planYaw = 0; const eye = new THREE.Vector2()
   // The graphics card needs seconds to prepare every material. Done in the background, or the first frame freezes the page.
   btn.textContent = 'Almost ready…'
   await Promise.race([renderer.compileAsync(scene, cam), new Promise(r => setTimeout(r, 20000))])

@@ -87,7 +87,7 @@ Built with [three.js](https://threejs.org), [Rapier](https://rapier.rs) physics,
 | `src/gait.ts` | How people walk and run: the foot is placed first, then the knee and hip are solved from it |
 | `src/car.ts`, `src/people.ts`, `src/traffic.ts` | The car, the crowds, the traffic |
 | `src/buildings.ts`, `src/facade.ts` | The buildings of each age; brick, stone and the rooms behind windows |
-| `src/ending.ts`, `src/build.ts`, `src/shapes.ts` | The ending, and the drawing tools after it |
+| `src/ending.ts`, `src/build.ts`, `src/shapes.ts`, `src/city.ts` | The ending, and the drawing tools after it |
 | `art` | Blender scripts that build the car and the human body, and early look tests in `art/direction` |
 | `docs/superpowers/specs` | The original design document |
 

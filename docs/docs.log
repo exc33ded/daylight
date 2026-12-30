@@ -21,3 +21,7 @@ updated  technical/frontend/islands.md    detailed buildings, rooms behind windo
 updated  technical/frontend/driving-and-ending.md    the pull and return, fewer cracks, 16 seconds
 updated  technical/frontend/driving-and-ending.md    seamless break, drawing tools, floors and heights, moving life, src/shapes.ts
 updated  non-technical/playing.md    opening the blueprint again
+
+== 2026-12-30 c02b311  commits: c02b311 Detailed buildings, seamless ending and a full blueprint builder; then raised roads, mouse drawing and the city builder
+updated  technical/frontend/driving-and-ending.md    raised lines, joining, limits on traffic, mouse drawing, town rules, jumping, view from above
+updated  non-technical/playing.md    going up and down a floor, the city builder

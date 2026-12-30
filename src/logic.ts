@@ -56,6 +56,7 @@ export const GROUPS: [string, string[]][] = [
   ['Lines', ['road', 'path', 'river', 'rail', 'fence', 'wall', 'avenue', 'lights']],
   ['Floors', ['floor', 'deck', 'room', 'roof', 'ramp', 'echo', 'bridge', 'hill']],
   ['Buildings', ['house', 'shop', 'tower', 'school', 'barn', 'windmill', 'castle', 'lighthouse', 'arch', 'lamp']],
+  ['City', ['flats', 'office', 'market', 'factory', 'hospital', 'station', 'hall', 'stadium', 'fountain', 'solar']],
   ['Nature', ['tree', 'oak', 'flowers', 'rock', 'pond', 'dog', 'sheep', 'horse']],
   ['People', ['person', 'bench', 'table', 'fire', 'tent', 'swing', 'kite', 'balloon', 'whistle']],
   ['Play', ['ball', 'blocks', 'skittles', 'wheel', 'slide', 'flag']],
@@ -77,3 +78,30 @@ export function cutPart(p: Part): { rest: Part | null; off: Part } {
 export const joins = ([k, n, h]: Part, [pk, p, ph]: Part) => k === pk && LINE_KINDS.includes(k) && Math.hypot(n[n.length - 2] - p[0], n[n.length - 1] - p[1], (h?.at(-1) ?? 0) - (ph?.[0] ?? 0)) < .02
 /** Adds a piece to the end of the line it joins. */
 export function extend(a: Part, b: Part) { if (a[2] || b[2]) a[2] = [...(a[2] ?? Array(a[1].length / 2).fill(0)), ...(b[2] ?? Array(b[1].length / 2).fill(0)).slice(1)]; a[1].push(...b[1].slice(2)) }
+/** Steepest a raised line gets, and how quickly it may bend up or down per metre. */
+const STEEP = .24, BEND = .035
+export interface Lead { h: number; g: number; from: number; to: number; hold: number }
+/** Follows a raised line d metres on from a point: h is its height there, g its slope. It keeps to its old height for hold metres, then eases to the new one with no sharp bend. */
+export function climb({ h, g, from, to, hold }: Lead, d: number): Lead {
+  for (let s = 0; s < d - 1e-6;) {
+    const ds = Math.min(.25, d - s), e = (s < hold ? from : to) - h; g += clampTo(Math.sign(e) * Math.min(STEEP, Math.sqrt(1.8 * BEND * Math.abs(e))) - g, BEND * ds); h += g * ds; s += ds
+    if (Math.abs(e) < .03 && Math.abs(g) < .05) { h += e - g * ds; g = 0 }
+  }
+  hold = Math.max(0, hold - d); return { h, g, from: hold ? from : to, to, hold }
+}
+const clampTo = (v: number, m: number) => Math.max(-m, Math.min(m, v))
+/** Shares a small number of cars (or walkers, or boats) between routes: one for every per metres of all of them together, never more than cap. */
+export function share(lens: number[], per: number, cap: number, min: number): number[] {
+  const out = lens.map(() => 0), can = lens.map((l, i) => l >= min ? i : -1).filter(i => i >= 0); if (!can.length) return out
+  for (let n = Math.min(cap, Math.ceil(can.reduce((a, i) => a + lens[i], 0) / per)); n > 0; n--) out[can.reduce((a, i) => lens[i] / (out[i] + 1) >= lens[a] / (out[a] + 1) ? i : a)]++
+  return out
+}
+/** Points about 1.5 m apart on the single curve that leaves (x, z) in direction a and ends at (tx, tz). Straight if a is null; null if that would bend tighter than radius r or double back. */
+export function arc(x: number, z: number, a: number | null, tx: number, tz: number, r: number): number[] | null {
+  const dist = Math.hypot(tx - x, tz - z), to = Math.atan2(z - tz, tx - x), d = a === null ? 0 : Math.atan2(Math.sin(to - a), Math.cos(to - a)), k = 2 * Math.sin(d) / dist
+  if (dist < 1 || Math.abs(d) > 2.4 || Math.abs(k) > 1 / r) return null
+  const n = Math.max(1, Math.round((Math.abs(d) < 1e-3 ? dist : dist * d / Math.sin(d)) / 1.5)), out: number[] = []; let dir = to - d + d / n
+  const step = Math.abs(d) < 1e-3 ? dist / n : dist * Math.sin(d / n) / Math.sin(d) // equal chords of the circle
+  for (let i = 0; i < n; i++) { x += Math.cos(dir) * step; z -= Math.sin(dir) * step; dir += 2 * d / n; out.push(x, z) }
+  return out
+}

@@ -1,5 +1,5 @@
 ---
-covers: [src/main.ts, src/car.ts, src/ending.ts, src/build.ts, src/shapes.ts, src/audio.ts, src/islands/5-ai.ts]
+covers: [src/main.ts, src/car.ts, src/ending.ts, src/build.ts, src/shapes.ts, src/city.ts, src/audio.ts, src/islands/5-ai.ts]
 ---
 # Driving and the ending
 
@@ -17,10 +17,15 @@ The change is seamless because `toBlue()` in `src/main.ts` lifts the car and cam
 
 ## Drawing on the sheet
 
-`Build` in `src/build.ts` is the toolbar. `GROUPS` in `src/logic.ts` lists every tool in six groups. The first group is lines, which follow the car and run on a little ahead of it; everything else is placed with a click or the discover key. `src/shapes.ts` holds each shape, its solid parts and how it moves.
+`Build` in `src/build.ts` is the toolbar. `GROUPS` in `src/logic.ts` lists every tool in seven groups. The first group is lines, drawn with the mouse: drag, or click from point to point. `arc()` works out the curve, and `sketch()` shows it before the click. `toggle()` switches to lines that follow the car instead. Everything else is placed with a click or the discover key; `look()` sets buildings square to the nearest road and clear of it. `src/shapes.ts` holds each shape, its solid parts and how it moves.
 
 - **Height.** A placed thing stores how high it stands, and a line stores a height per point, so roads can cross bridges and upper floors. `STOREY` is the one height that ramps, decks, rooms and bridges share.
+- **Raised lines.** `raise()` sets the floor that a road, path, rail or river climbs to, and `climb()` in `src/logic.ts` works out the slope. The piece ahead of the car (`unroll()`) starts at the car and is solid, so the car cannot miss it. Reshape its collider rather than replacing it: a new collider is not felt until the next physics step, and the car would drop through. `ink()` adds the slab and pillars, and leaves out pillars that would stand in another line.
+- **Joining.** `meet()` finds the end of a nearby line of the same kind, so roads connect when you start or stop.
 - **Snapping.** `snap()` lines floors, decks, rooms and roofs up with their neighbours, stacks them, and puts a ramp against the edge of a deck.
-- **Life.** `live()` joins the lines into routes and sends cars, walkers, boats and a train along them.
+- **Life.** `live()` joins the lines into routes and sends cars, walkers, boats and a train along them. `LIFE` sets the limit for the whole sheet: at most five cars, eight walkers, three boats and one train, and fewer in a small town. Cars are solid; `knock()` hands a car to the physics engine after a hard hit, and it returns to its road a few seconds later.
+- **Town.** `src/city.ts` adds up what the buildings give (`GIVES`), what people need, and how the number of people changes. Buildings count only within reach of a road or path. It has no drawing code, so it can be tested alone.
+- **Jumping and handling.** On the sheet `Car.steady()` gives more grip and keeps the car level in the air. The brake key makes it jump (`Build.jump()`), and nearby cars, people and animals hop too.
+- **View from above.** While `Build.above` is set, the driving keys move the camera and the car waits.
 - **Loose toys.** The ball, blocks and skittles are physics bodies. A sheet holds at most 30 sets.
 - **Sound.** The echo ramp repeats a jump sound, fainter each time. A whistle post plays one of five tunes, chosen by where it stands. Erase takes back only the last thing, or about 12 m of a line (`cutPart()`). Erased pieces are kept, even after new drawing or a reload, and Bring back returns them one by one. No button clears the sheet. Both lists are saved in the browser, under `daylight-build` and `daylight-build-erased`, and `parseBuild()` in `src/logic.ts` drops anything unreadable. It holds up to 600 parts.

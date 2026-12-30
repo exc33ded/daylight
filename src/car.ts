@@ -12,7 +12,7 @@ export class Car {
   pos = new THREE.Vector3(); quat = new THREE.Quaternion(); fwd = new THREE.Vector3(1, 0, 0); yaw = 0
   speed = 0; along = 0; ground = 0; slip = 0; steer = 0; boost = 0; spin = 0; flipped = 0
   input = { gas: 0, turn: 0, brake: false, boost: false }
-  top = 14; topBoost = 24; engaged = true; stun = 0
+  top = 14; topBoost = 24; engaged = true; stun = 0; coast = .035; private hopT = 0; private sure = false
   private p0 = new THREE.Vector3(); private q0 = new THREE.Quaternion(); private p1 = new THREE.Vector3(); private q1 = new THREE.Quaternion()
   constructor(R: typeof RAPIER, public world: RAPIER.World, model: Models['car']) {
     this.body = world.createRigidBody(R.RigidBodyDesc.dynamic().setCanSleep(false).setAngularDamping(.6))
@@ -44,13 +44,17 @@ export class Car {
     const a = b.angvel(), dip = -1.9 * hit * dir, yaw = -side * .9 * hit * dir, roll = side * .9 * hit
     b.setAngvel({ x: a.x - this.fwd.z * dip + this.fwd.x * roll, y: a.y + yaw, z: a.z + this.fwd.x * dip + this.fwd.z * roll }, true)
   }
+  /** For the open sheet: more grip, stops sooner when you let go, and keeps itself level in the air. */
+  steady() { this.sure = true; this.coast = .11; for (let i = 0; i < 4; i++) { this.ctrl.setWheelFrictionSlip(i, 2.1); this.ctrl.setWheelSideFrictionStiffness(i, 2.6) } }
+  /** Springs off the ground. Returns false if it is not standing on anything. */
+  hop() { if (this.ground < 2 || this.hopT > 0) return false; const v = this.body.linvel(); this.hopT = .5; this.body.setLinvel({ x: v.x, y: Math.max(0, v.y) + 6.6, z: v.z }, true); return true }
   private read() { this.p1.copy(this.body.translation() as THREE.Vector3); this.q1.copy(this.body.rotation() as THREE.Quaternion) }
   step(dt: number) {
     const i = this.input, c = this.ctrl
     this.boost = lerp(this.boost, i.boost && i.gas > 0 ? 1 : 0, dt * 6)
     const top = i.gas < 0 ? 7 : lerp(this.top, Math.max(this.top, this.topBoost), this.boost)
-    this.stun = Math.max(0, this.stun - dt)
-    let force = (this.stun > 0 ? .15 : 1) * i.gas * (1 + this.boost * 1.2) * 4.6 * smooth(top + .8, top - 2.5, Math.abs(this.along)), brake = i.brake ? .5 : i.gas ? 0 : .035
+    this.stun = Math.max(0, this.stun - dt); this.hopT -= dt
+    let force = (this.stun > 0 ? .15 : 1) * i.gas * (1 + this.boost * 1.2) * 4.6 * smooth(top + .8, top - 2.5, Math.abs(this.along)), brake = i.brake ? .5 : i.gas ? 0 : this.coast
     if (this.along * i.gas < -.8) { brake = .3; force = 0 }
     if (Math.abs(this.along) > top + 1.5) brake = Math.max(brake, .12)
     this.steer = lerp(this.steer, i.turn * lerp(.56, .2, clamp(Math.abs(this.along) / 24)), dt * 9)
@@ -64,7 +68,11 @@ export class Car {
     for (let w = 0; w < 4; w++) if (this.ctrl.wheelIsInContact(w)) this.ground++
     const up = 1 - 2 * (this.q1.x ** 2 + this.q1.z ** 2); this.flipped = up < .35 ? this.flipped + dt : 0
     // a gentle push upright in the air, so jumps land well
-    if (this.ground === 0 && up > .2) { const a = this.body.angvel(); this.body.setAngvel({ x: a.x * .97, y: a.y * .99, z: a.z * .97 }, true) }
+    if (this.ground === 0 && up > .2) {
+      const a = this.body.angvel(); this.body.setAngvel({ x: a.x * .97, y: a.y * .99, z: a.z * .97 }, true)
+      // the car's own up direction, tipped back towards straight up; steering turns it a little
+      if (this.sure) { const q = this.q1, ux = 2 * (q.x * q.y - q.w * q.z), uz = 2 * (q.y * q.z + q.w * q.x), k = dt * 14; this.body.setAngvel({ x: a.x * .95 - uz * k, y: a.y * .97 + this.input.turn * dt * 2.5, z: a.z * .95 + ux * k }, true) }
+    }
   }
   sync(a: number, dt: number) {
     this.pos.lerpVectors(this.p0, this.p1, a); this.quat.slerpQuaternions(this.q0, this.q1, a); this.chassis.position.copy(this.pos); this.chassis.quaternion.copy(this.quat)
