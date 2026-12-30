@@ -41,7 +41,8 @@ Finding a story:
 
 ## Design decisions
 
-- **Static files only.** Any static host can serve the game. The trade-off is that progress stays in one browser.
+- **Static files only.** Any static host can serve the game. The trade-off is that progress stays in one browser. Every push to `main` is tested, built and published to GitHub Pages by `.github/workflows/deploy.yml`. The build uses relative links, so it works at any address.
+- **Nothing half-ready.** The start button shows the download, and only works once the models, ground photos and physics engine have arrived and the graphics card has prepared its materials. The physics engine is downloaded as its own file, which is smaller than the copy its library keeps inside the script.
 - **Rules kept apart from drawing.** Saving, bridges, time and resistance have no graphics in them, so they can be tested directly.
 - **One shared figure for all people.** A whole crowd is drawn at once and posed on the graphics card. This keeps large crowds fast, but every person has the same basic body.
 - **Feet first.** Walking is worked out from where the foot is planted, then the leg is bent to match, so feet do not slide.

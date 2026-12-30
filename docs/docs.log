@@ -7,3 +7,10 @@ created  technical/frontend/islands.md    first run
 created  technical/frontend/people.md    first run
 created  technical/frontend/driving-and-ending.md    first run
 created  technical/frontend/stories-and-progress.md    first run
+
+== 2026-12-30 48c95c6  commits: 3cf07bc Add short docs; b942336 Publish the game to GitHub Pages; 48c95c6 Load ground photos before play starts
+updated  architecture.md    how the site is published
+
+== 2026-12-30 09542f7  commits: 09542f7 Load faster
+updated  architecture.md    what must be ready before play
+updated  technical/frontend/islands.md    new Loading section
